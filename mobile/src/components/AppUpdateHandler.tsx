@@ -47,14 +47,26 @@ export function AppUpdateHandler() {
   });
   const [statusMessage, setStatusMessage] = useState('');
 
-  const { version: installedVersion, versionCode: installedVersionCode } = getInstalledVersionInfo();
+  const [installedInfo, setInstalledInfo] = useState(() => getInstalledVersionInfo());
 
   useEffect(() => {
+    if (Platform.OS !== 'android') {
+      return;
+    }
+
     let isMounted = true;
 
     async function verifyUpdate() {
       const result = await checkAppUpdate();
-      if (isMounted && result.hasUpdate && result.manifest) {
+      if (!isMounted) return;
+
+      setInstalledInfo((prev) => ({
+        ...prev,
+        version: result.installedVersion,
+        versionCode: result.installedVersionCode,
+      }));
+
+      if (result.hasUpdate && result.manifest) {
         const dismissedCode = await getDismissedUpdateVersionCode();
         if (!result.isMandatory && dismissedCode !== null && dismissedCode >= result.manifest.versionCode) {
           // User has already dismissed this or a newer version - do not show modal
@@ -152,13 +164,13 @@ export function AppUpdateHandler() {
     setProgress({ totalBytesWritten: 0, totalBytesExpectedToWrite: 0, percent: 0 });
   };
 
+  const isBusy = phase === 'downloading' || phase === 'verifying' || phase === 'installing';
+
   const handleDismiss = () => {
-    if (isMandatory || phase === 'downloading') return;
+    if (isMandatory || isBusy) return;
     setDismissedUpdateVersionCode(manifest.versionCode);
     setVisible(false);
   };
-
-  const isBusy = phase === 'downloading' || phase === 'verifying' || phase === 'installing';
 
   return (
     <Modal
@@ -181,7 +193,7 @@ export function AppUpdateHandler() {
           ) : null}
 
           <Text style={styles.versionTag}>
-            Installed: v{installedVersion} (Build {installedVersionCode}) → Latest: v{manifest.latestVersion} (Build {manifest.versionCode})
+            Installed: v{installedInfo.version} (Build {installedInfo.versionCode}) → Latest: v{manifest.latestVersion} (Build {manifest.versionCode})
           </Text>
 
           {manifest.sha256 ? (

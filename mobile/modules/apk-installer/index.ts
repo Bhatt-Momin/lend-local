@@ -1,6 +1,8 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
 export interface ApkInstallerNativeModule {
+  getInstalledVersionName?(): string | null;
+  getInstalledVersionCode?(): number | null;
   canRequestPackageInstalls(): Promise<boolean>;
   openInstallPermissionSettings(): Promise<void>;
   installApk(contentUriString: string): Promise<boolean>;

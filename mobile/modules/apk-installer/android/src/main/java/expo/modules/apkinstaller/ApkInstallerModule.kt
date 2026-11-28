@@ -2,6 +2,8 @@ package expo.modules.apkinstaller
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -18,8 +20,40 @@ class ApkInstallerModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.AppContextLost()
 
+  private fun getCurrentPackageInfo(): PackageInfo {
+    val pm = context.packageManager
+    return if (Build.VERSION.SDK_INT >= 33) {
+      pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0L))
+    } else {
+      @Suppress("DEPRECATION")
+      pm.getPackageInfo(context.packageName, 0)
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("ApkInstaller")
+
+    Function("getInstalledVersionName") {
+      try {
+        getCurrentPackageInfo().versionName
+      } catch (_: Throwable) {
+        null as String?
+      }
+    }
+
+    Function("getInstalledVersionCode") {
+      try {
+        val info = getCurrentPackageInfo()
+        if (Build.VERSION.SDK_INT >= 28) {
+          info.longVersionCode.toInt()
+        } else {
+          @Suppress("DEPRECATION")
+          info.versionCode
+        }
+      } catch (_: Throwable) {
+        null as Int?
+      }
+    }
 
     AsyncFunction("canRequestPackageInstalls") {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

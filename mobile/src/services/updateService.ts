@@ -111,23 +111,142 @@ let activeDownloadResumable: FileSystem.DownloadResumable | null = null;
 let isDownloading = false;
 let isInstalling = false;
 
+export interface InstalledVersionSources {
+  nativeVersionName?: string | null;
+  nativeVersionCode?: number | null;
+  expoVersion?: string | null;
+  expoVersionCode?: number | null;
+}
+
+export interface InstalledVersionInfo {
+  version: string;
+  versionCode: number;
+  isKnown: boolean;
+  source: 'native' | 'expo-config' | 'unknown';
+}
+
+function normalizePositiveInt(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0) {
+    return value;
+  }
+  return null;
+}
+
+function normalizeVersionString(value: unknown): string | null {
+  if (typeof value === 'string' && value.trim().length > 0) {
+    return value.trim();
+  }
+  return null;
+}
+
 /**
- * Returns currently installed version and Android versionCode from Expo Constants.
+ * Resolves the installed version & versionCode, preferring authoritative native
+ * Android PackageManager metadata over Expo Constants (which can be null/missing in
+ * bare/EAS builds) and failing closed instead of guessing versionCode 1.
  */
-export function getInstalledVersionInfo() {
-  const version = Constants.expoConfig?.version ?? '1.0.0';
-  const versionCode = Constants.expoConfig?.android?.versionCode ?? 1;
-  return { version, versionCode };
+export function resolveInstalledVersionInfo(sources: InstalledVersionSources): InstalledVersionInfo {
+  const nativeCode = normalizePositiveInt(sources.nativeVersionCode);
+  const nativeName = normalizeVersionString(sources.nativeVersionName);
+  const expoCode = normalizePositiveInt(sources.expoVersionCode);
+  const expoName = normalizeVersionString(sources.expoVersion);
+
+  if (nativeCode !== null) {
+    return {
+      version: nativeName ?? expoName ?? 'unknown',
+      versionCode: nativeCode,
+      isKnown: true,
+      source: 'native',
+    };
+  }
+
+  if (expoCode !== null) {
+    return {
+      version: expoName ?? nativeName ?? 'unknown',
+      versionCode: expoCode,
+      isKnown: true,
+      source: 'expo-config',
+    };
+  }
+
+  return {
+    version: nativeName ?? expoName ?? 'unknown',
+    versionCode: 0,
+    isKnown: false,
+    source: 'unknown',
+  };
+}
+
+/**
+ * Returns currently installed version and Android versionCode from native PackageManager,
+ * falling back to Expo Constants only when native module metadata is unavailable.
+ */
+export function getInstalledVersionInfo(): InstalledVersionInfo {
+  let nativeVersionName: string | null = null;
+  let nativeVersionCode: number | null = null;
+
+  try {
+    nativeVersionName = ApkInstaller?.getInstalledVersionName?.() ?? null;
+  } catch {
+    nativeVersionName = null;
+  }
+
+  try {
+    nativeVersionCode = ApkInstaller?.getInstalledVersionCode?.() ?? null;
+  } catch {
+    nativeVersionCode = null;
+  }
+
+  return resolveInstalledVersionInfo({
+    nativeVersionName,
+    nativeVersionCode,
+    expoVersion: Constants.expoConfig?.version ?? null,
+    expoVersionCode: Constants.expoConfig?.android?.versionCode ?? null,
+  });
+}
+
+async function cleanupCachedUpdateApk(): Promise<void> {
+  try {
+    if (!FileSystem.cacheDirectory) return;
+    const cachedUri = `${FileSystem.cacheDirectory}${UPDATE_FILE_NAME}`;
+    const info = await FileSystem.getInfoAsync(cachedUri);
+    if (info.exists) {
+      await FileSystem.deleteAsync(cachedUri, { idempotent: true });
+    }
+  } catch {
+    // Best-effort cleanup only
+  }
 }
 
 /**
  * Checks backend /api/app-version manifest and determines update availability.
  */
 export async function checkAppUpdate(): Promise<UpdateCheckResult> {
-  const { version: installedVersion, versionCode: installedVersionCode } = getInstalledVersionInfo();
+  const {
+    version: installedVersion,
+    versionCode: installedVersionCode,
+    isKnown: isVersionKnown,
+  } = getInstalledVersionInfo();
+
+  if (!isVersionKnown || installedVersionCode <= 0) {
+    return {
+      hasUpdate: false,
+      isMandatory: false,
+      installedVersion,
+      installedVersionCode,
+      manifest: null,
+      error: 'Installed application version could not be determined',
+    };
+  }
 
   try {
-    const manifest = await apiRequest<AppVersionManifest>('/app-version', { timeoutMs: 10000 });
+    const manifest = await apiRequest<AppVersionManifest>('/app-version', {
+      timeoutMs: 10000,
+      cache: 'no-store',
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        Pragma: 'no-cache',
+      },
+    });
 
     if (!manifest || typeof manifest.versionCode !== 'number') {
       return {
@@ -175,6 +294,10 @@ export async function checkAppUpdate(): Promise<UpdateCheckResult> {
 
     // 3. Monotonic numeric version comparison
     const hasUpdate = manifest.versionCode > installedVersionCode;
+
+    if (!hasUpdate) {
+      cleanupCachedUpdateApk();
+    }
 
     // 4. Mandatory update evaluation
     const isMandatory = Boolean(

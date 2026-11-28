@@ -129,6 +129,7 @@ function getLocalApkInfo() {
 }
 
 app.get("/api/app-version", (req, res) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   const localApk = getLocalApkInfo();
 
   if (localApk) {
