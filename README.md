@@ -1,6 +1,10 @@
 # LendLocal
 
 <p align="center">
+  <img src="docs/logo.png" alt="LendLocal Logo" width="180" />
+</p>
+
+<p align="center">
   <strong>Fast, fair, and frictionless shared expense management for roommates, friends, and groups.</strong>
 </p>
 

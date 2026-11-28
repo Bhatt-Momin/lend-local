@@ -154,8 +154,8 @@ async function dispatchFcmPush(targetOrToken, title, bodyStr, data = {}) {
       },
       webpush: {
         notification: {
-          icon: '/icons/icon-192.png',
-          badge: '/icons/icon-192.png',
+          icon: '/icons/icon-192.png?v=3',
+          badge: '/icons/icon-192.png?v=3',
         },
         fcmOptions: {
           link: data?.groupId ? `/group.html?id=${data.groupId}` : '/dashboard.html',
@@ -437,8 +437,8 @@ async function createMulticastNotifications({
             },
             webpush: {
               notification: {
-                icon: '/icons/icon-192.png',
-                badge: '/icons/icon-192.png',
+                icon: '/icons/icon-192.png?v=3',
+                badge: '/icons/icon-192.png?v=3',
               },
               fcmOptions: {
                 link: data?.groupId ? `/group.html?id=${data.groupId}` : '/dashboard.html',

@@ -1,6 +1,6 @@
 importScripts("/js/helpers.js");
 
-const CACHE_NAME = "lendlocal-v20";
+const CACHE_NAME = "lendlocal-v21";
 
 const STATIC_ASSETS = [
   "/",
@@ -247,8 +247,8 @@ messaging.onBackgroundMessage((payload) => {
   }
   const notificationOptions = {
     body: payload.notification?.body || "",
-    icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
+    icon: "/icons/icon-192.png?v=3",
+    badge: "/icons/icon-192.png?v=3",
     data: {
       url: url
     }

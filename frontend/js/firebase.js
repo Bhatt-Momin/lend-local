@@ -294,8 +294,8 @@ async function initializeFirebaseMessaging() {
       if (Notification.permission === "granted" && swRegistration) {
         swRegistration.showNotification(title, {
           body: body,
-          icon: "/icons/icon-192.png",
-          badge: "/icons/icon-192.png",
+          icon: "/icons/icon-192.png?v=3",
+          badge: "/icons/icon-192.png?v=3",
           tag: payload.messageId || Date.now().toString(),
           data: { url: url }
         });
