@@ -13,7 +13,9 @@ router.use(protect);
 // List groups for current user (with summary balances)
 router.get('/', async (req, res) => {
   try {
-    const expenseGroupIds = await Expense.distinct('group', { $or: [{ paidBy: req.user._id }, { 'splits.user': req.user._id }] });
+    const expenseGroupIds = await Expense.distinct('group', {
+      $or: [{ paidBy: req.user._id }, { 'payers.user': req.user._id }, { 'splits.user': req.user._id }],
+    });
     const paymentGroupIds = await Payment.distinct('group', { $or: [{ from: req.user._id }, { to: req.user._id }] });
 
     const groups = await Group.find({

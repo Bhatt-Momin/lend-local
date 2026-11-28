@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
   retryBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#030507',
   },
   primaryCard: {
     padding: 18,

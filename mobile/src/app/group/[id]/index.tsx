@@ -24,6 +24,7 @@ import { PaymentModal } from '../../../components/PaymentModal';
 import { BottomTabInset, Brand, MaxContentWidth, Spacing, Surfaces } from '../../../constants/theme';
 import { useAuth } from '../../../context/AuthContext';
 import { useGroupDetail } from '../../../hooks/useGroupDetail';
+import { notificationsApi } from '../../../services/notificationsApi';
 import { paymentApi } from '../../../services/paymentApi';
 import type { ExpenseItem, PaymentIntentItem, SettlementDebt } from '../../../types/api';
 import { MONGO_ID_REGEX } from '../../../utils/deepLink';
@@ -99,8 +100,31 @@ export default function GroupDetailScreen() {
   const [showBudgetModal, setShowBudgetModal] = useState(false);
   const [budgetLimitInput, setBudgetLimitInput] = useState('');
   const [isSubmittingBudget, setIsSubmittingBudget] = useState(false);
+  const [remindingDebtorIds, setRemindingDebtorIds] = useState<Record<string, boolean>>({});
+  const [remindedDebtorIds, setRemindedDebtorIds] = useState<Record<string, boolean>>({});
+  const [renderNowMs] = useState<number>(() => Date.now());
 
   const [modalError, setModalError] = useState<string | null>(null);
+
+  const handleSendManualReminder = async (debtorId: string, debtorName: string) => {
+    if (!groupId || !debtorId || remindingDebtorIds[debtorId]) return;
+    setRemindingDebtorIds((prev) => ({ ...prev, [debtorId]: true }));
+    try {
+      const res = await notificationsApi.sendManualReminder(groupId, debtorId);
+      setRemindedDebtorIds((prev) => ({ ...prev, [debtorId]: true }));
+      Alert.alert('Reminder Sent', res?.message || `Friendly reminder sent to ${debtorName}.`);
+    } catch (err: any) {
+      const msg = err?.message || 'Failed to send reminder.';
+      if (err?.status === 429) {
+        setRemindedDebtorIds((prev) => ({ ...prev, [debtorId]: true }));
+        Alert.alert('Reminder Already Sent', msg);
+      } else {
+        Alert.alert('Could Not Send Reminder', msg);
+      }
+    } finally {
+      setRemindingDebtorIds((prev) => ({ ...prev, [debtorId]: false }));
+    }
+  };
 
   const handleCopyInvite = async () => {
     const inviteLink = `lendlocal://join?code=${encodeURIComponent(group?.id ?? '')}&name=${encodeURIComponent(group?.name ?? '')}`;
@@ -945,17 +969,52 @@ export default function GroupDetailScreen() {
                         return iFrom === fromId && iTo === toId;
                       });
 
+                      const ageDays = Number(s.ageDays || 0);
+                      const isMonthOverdue = ageDays >= 30;
+                      const is15dOverdue = ageDays >= 15 && ageDays < 30;
+                      const monthCount = Math.floor(ageDays / 30);
+                      const overdueText = isMonthOverdue
+                        ? `⏰ ${monthCount === 1 ? '1 month' : `${monthCount} months`} (${ageDays}d)`
+                        : is15dOverdue
+                        ? `⏰ 15+ days (${ageDays}d)`
+                        : null;
+
+                      const lastRemindedMs = s.lastRemindedAt ? new Date(s.lastRemindedAt).getTime() : 0;
+                      const isRecentlyReminded =
+                        Boolean(remindedDebtorIds[fromId]) ||
+                        (lastRemindedMs > 0 && renderNowMs - lastRemindedMs < 24 * 60 * 60 * 1000);
+                      const isSendingRemind = Boolean(remindingDebtorIds[fromId]);
+
                       return (
                         <View key={`${fromId}-${toId}-${idx}`} style={styles.settlementRow}>
-                          <ThemedText
-                            type="small"
-                            style={[
-                              styles.settlementLabel,
-                              (isPayerMe || isReceiverMe) && styles.settlementLabelHighlight,
-                            ]}
-                          >
-                            {label}
-                          </ThemedText>
+                          <View style={styles.settlementLeftCol}>
+                            <ThemedText
+                              type="small"
+                              style={[
+                                styles.settlementLabel,
+                                (isPayerMe || isReceiverMe) && styles.settlementLabelHighlight,
+                              ]}
+                            >
+                              {label}
+                            </ThemedText>
+                            {overdueText ? (
+                              <View
+                                style={[
+                                  styles.debtAgeChip,
+                                  isMonthOverdue ? styles.debtAgeChipMonth : styles.debtAgeChip15d,
+                                ]}
+                              >
+                                <ThemedText
+                                  style={[
+                                    styles.debtAgeChipText,
+                                    isMonthOverdue ? styles.debtAgeTextMonth : styles.debtAgeText15d,
+                                  ]}
+                                >
+                                  {overdueText}
+                                </ThemedText>
+                              </View>
+                            ) : null}
+                          </View>
                           <View style={styles.settlementRight}>
                             <View style={styles.settlementAmountWrap}>
                               <ThemedText
@@ -1052,6 +1111,31 @@ export default function GroupDetailScreen() {
                                   </ThemedText>
                                 </TouchableOpacity>
                               )
+                            ) : isReceiverMe && isActiveMember ? (
+                              <TouchableOpacity
+                                style={[
+                                  styles.remindBtn,
+                                  (isRecentlyReminded || isSendingRemind) && styles.remindBtnDisabled,
+                                ]}
+                                disabled={isRecentlyReminded || isSendingRemind}
+                                onPress={() => handleSendManualReminder(fromId, fromName)}
+                                activeOpacity={0.8}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Send debt reminder to ${fromName}`}
+                              >
+                                <ThemedText
+                                  style={[
+                                    styles.remindBtnText,
+                                    isRecentlyReminded && styles.remindBtnTextDisabled,
+                                  ]}
+                                >
+                                  {isSendingRemind
+                                    ? '...'
+                                    : isRecentlyReminded
+                                    ? '✓ Sent'
+                                    : '🔔 Remind'}
+                                </ThemedText>
+                              </TouchableOpacity>
                             ) : null}
                           </View>
                         </View>
@@ -1590,6 +1674,7 @@ const styles = StyleSheet.create({
     backgroundColor: Surfaces.darkCardMid,
     borderRadius: 12,
     paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.one + 2,
     borderWidth: 1,
     borderColor: Surfaces.darkBorder,
   },
@@ -1724,9 +1809,63 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: Surfaces.darkBorder,
+    gap: Spacing.two,
   },
-  settlementLabel: { opacity: 0.85, flex: 1 },
+  settlementLeftCol: {
+    flex: 1,
+    gap: 4,
+  },
+  settlementLabel: { opacity: 0.85 },
   settlementLabelHighlight: { fontWeight: '600', opacity: 1 },
+  debtAgeChip: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  debtAgeChip15d: {
+    backgroundColor: Brand.warningDim,
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+  },
+  debtAgeChipMonth: {
+    backgroundColor: Brand.negativeDim,
+    borderColor: 'rgba(239, 68, 68, 0.35)',
+  },
+  debtAgeChipText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  debtAgeText15d: {
+    color: Brand.warning,
+  },
+  debtAgeTextMonth: {
+    color: Brand.negative,
+  },
+  remindBtn: {
+    backgroundColor: Brand.warningDim,
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.45)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    minHeight: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  remindBtnDisabled: {
+    backgroundColor: Surfaces.darkCardMid,
+    borderColor: Surfaces.darkBorder,
+    opacity: 0.7,
+  },
+  remindBtnText: {
+    color: Brand.warning,
+    fontWeight: '700',
+    fontSize: 11,
+  },
+  remindBtnTextDisabled: {
+    color: '#94A3B8',
+  },
   settlementAmount: { fontSize: 14, fontWeight: '700' },
   amountOwe: { color: Brand.negative },
   amountOwed: { color: Brand.positive },
@@ -1734,6 +1873,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
+    flexShrink: 0,
   },
   settlementPayBtn: {
     backgroundColor: Brand.primary,

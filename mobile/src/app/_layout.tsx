@@ -1,9 +1,7 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import { Stack } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useMemo } from 'react';
-import { useColorScheme } from 'react-native';
+import React from 'react';
 
 import { AuthProvider } from '../context/AuthContext';
 import { DeepLinkHandler } from '../components/DeepLinkHandler';
@@ -13,28 +11,21 @@ import { Brand, Surfaces } from '../constants/theme';
 
 SplashScreen.preventAutoHideAsync();
 
+const appNavigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: Surfaces.darkBg,
+    card: Surfaces.darkCard,
+    text: '#F0F4F8',
+    border: Surfaces.darkBorder,
+    primary: Brand.primary,
+  },
+};
+
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-
-  const activeTheme = useMemo(() => {
-    if (colorScheme === 'dark') {
-      return {
-        ...DarkTheme,
-        colors: {
-          ...DarkTheme.colors,
-          background: Surfaces.darkBg,
-          card: Surfaces.darkCard,
-          text: '#F0F4F8',
-          border: Surfaces.darkBorder,
-          primary: Brand.primary,
-        },
-      };
-    }
-    return DefaultTheme;
-  }, [colorScheme]);
-
   return (
-    <ThemeProvider value={activeTheme}>
+    <ThemeProvider value={appNavigationTheme}>
       <StatusBar style="light" />
       <AuthProvider>
         <DeepLinkHandler />

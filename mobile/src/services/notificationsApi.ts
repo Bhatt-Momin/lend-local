@@ -5,6 +5,13 @@ import type {
   NotificationsListResponse,
 } from '../types/api';
 
+export interface ManualDebtReminderResponse {
+  sent: boolean;
+  pushSent: boolean;
+  message: string;
+  remindedAt?: string;
+}
+
 export const notificationsApi = {
   /**
    * Fetch authenticated user's notification inbox.
@@ -39,6 +46,19 @@ export const notificationsApi = {
   markAllAsRead: async (): Promise<MarkAllNotificationsReadResponse> => {
     return apiRequest<MarkAllNotificationsReadResponse>('/notifications/read-all', {
       method: 'PATCH',
+    });
+  },
+
+  /**
+   * Send a manual debt reminder to a debtor in a specific group (24h pair cooldown).
+   */
+  sendManualReminder: async (
+    groupId: string,
+    debtorId: string
+  ): Promise<ManualDebtReminderResponse> => {
+    return apiRequest<ManualDebtReminderResponse>('/notifications/reminders/manual', {
+      method: 'POST',
+      body: JSON.stringify({ groupId, debtorId }),
     });
   },
 };

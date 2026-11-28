@@ -737,16 +737,24 @@ body.ll-group-page .balance-pill {
   margin-left: auto !important;
 }
 
-body.ll-group-page .balance-pill.positive {
+body.ll-group-page .balance-pill.positive,
+body.ll-group-page .balance-pill.owed {
   background: rgba(52, 211, 153, 0.1) !important;
   color: var(--ll-positive) !important;
-  border: 1px solid rgba(52, 211, 153, 0.2) !important;
+  border: 1px solid rgba(52, 211, 153, 0.25) !important;
 }
 
-body.ll-group-page .balance-pill.negative {
+body.ll-group-page .balance-pill.negative,
+body.ll-group-page .balance-pill.owe {
   background: rgba(251, 113, 133, 0.1) !important;
   color: var(--ll-negative) !important;
-  border: 1px solid rgba(251, 113, 133, 0.2) !important;
+  border: 1px solid rgba(251, 113, 133, 0.25) !important;
+}
+
+body.ll-group-page .balance-pill.settled {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--ll-text-muted) !important;
+  border: 1px solid var(--ll-border) !important;
 }
 
 /* Add Member Section */
@@ -938,9 +946,6 @@ body.ll-group-page .add-member-heading p {
     display: flex !important;
     justify-content: flex-start !important;
     margin-top: 0.5rem !important;
-  }
-  body.ll-group-page .modern-header {
-    padding: 1rem !important;
   }
 }
 
@@ -1480,23 +1485,6 @@ body.modal-open {
     word-break: normal !important;
   }
 
-  /* Reflow summary cards gracefully when columns cannot fit (devices <= 340px or enlarged type) */
-  @media (max-width: 340px) {
-    body.ll-group-page .dashboard-stats {
-      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    }
-    body.ll-group-page .dashboard-stats .modern-stat:last-child {
-      grid-column: span 2 !important;
-      flex-direction: row !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      padding: 0.65rem 0.85rem !important;
-    }
-    body.ll-group-page .dashboard-stats .modern-stat:last-child .stat-icon {
-      margin-bottom: 0 !important;
-    }
-  }
-
   /* KEYBOARD SAFE MODAL POSITIONING */
   body.ll-group-page .modal-backdrop {
     align-items: flex-start !important;
@@ -1510,6 +1498,23 @@ body.modal-open {
     margin: 0 auto !important;
     max-height: calc(100dvh - 1.5rem) !important;
     width: min(480px, 100%) !important;
+  }
+}
+
+/* Reflow summary cards gracefully when columns cannot fit (devices <= 340px) */
+@media (max-width: 340px) {
+  body.ll-group-page .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  body.ll-group-page .dashboard-stats .modern-stat:last-child {
+    grid-column: span 2 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0.65rem 0.85rem !important;
+  }
+  body.ll-group-page .dashboard-stats .modern-stat:last-child .stat-icon {
+    margin-bottom: 0 !important;
   }
 }
 
@@ -1878,5 +1883,66 @@ body.ll-group-page #expAmountPreview {
   body.ll-group-page .user-chip {
     max-width: 60px !important;
   }
+}
+
+/* Overdue Debt Age Badges & Remind Controls inside Who Owes Whom */
+body.ll-group-page .settlement-flow-col {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 0.4rem !important;
+  min-width: 0 !important;
+}
+
+body.ll-group-page .settlement-age-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 0.35rem !important;
+}
+
+body.ll-group-page .settlement-credit-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.6rem !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+}
+
+@media (max-width: 640px) {
+  body.ll-group-page .settlement-credit-actions {
+    width: 100% !important;
+    justify-content: space-between !important;
+  }
+}
+
+/* Add Member inline form & Payment Method modal action stack */
+body.ll-group-page .modern-inline-form {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 0.75rem !important;
+  flex-wrap: wrap !important;
+}
+
+body.ll-group-page .modern-inline-form input {
+  flex: 1 1 220px !important;
+  min-width: 0 !important;
+}
+
+body.ll-group-page .modern-inline-form button {
+  flex-shrink: 0 !important;
+}
+
+@media (max-width: 560px) {
+  body.ll-group-page .modern-inline-form {
+    flex-direction: column !important;
+  }
+  body.ll-group-page .modern-inline-form button {
+    width: 100% !important;
+  }
+}
+
+body.ll-group-page .modern-modal-actions.payment-method-actions {
+  flex-direction: column !important;
+  align-items: stretch !important;
 }
 

@@ -211,7 +211,7 @@ export default function LoginScreen() {
             {/* Switch to Register */}
             <View style={styles.switchAuthRow}>
               <ThemedText type="small" style={styles.switchPrompt}>
-                Don't have an account?{' '}
+                Don&apos;t have an account?{' '}
               </ThemedText>
               <Link href="/(auth)/register" asChild>
                 <TouchableOpacity>

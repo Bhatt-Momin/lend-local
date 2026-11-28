@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.primary,
   },
   editBtnText: {
-    color: '#FFFFFF',
+    color: '#030507',
     fontSize: 15,
     fontWeight: '700',
   },

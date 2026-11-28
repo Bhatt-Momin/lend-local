@@ -192,21 +192,29 @@ export default function HomeScreen() {
       groupId: string;
       groupName: string;
       type: 'owe' | 'owed';
+      counterpartyId: string;
       counterpartyName: string;
       amount: number;
+      ageDays: number;
+      overdueStage: 'none' | '15d' | '1m';
     }> = [];
 
     for (const g of groups) {
       if (!Array.isArray(g.settlements)) continue;
       for (const s of g.settlements) {
+        const ageDays = Number(s.ageDays || 0);
+        const overdueStage = s.overdueStage || (ageDays >= 30 ? '1m' : ageDays >= 15 ? '15d' : 'none');
         if (s.from.id === user.id) {
           actions.push({
             id: `${g.id}_owe_${s.to.id}`,
             groupId: g.id,
             groupName: g.name,
             type: 'owe',
+            counterpartyId: s.to.id,
             counterpartyName: s.to.name,
             amount: s.amount,
+            ageDays,
+            overdueStage,
           });
         } else if (s.to.id === user.id) {
           actions.push({
@@ -214,14 +222,31 @@ export default function HomeScreen() {
             groupId: g.id,
             groupName: g.name,
             type: 'owed',
+            counterpartyId: s.from.id,
             counterpartyName: s.from.name,
             amount: s.amount,
+            ageDays,
+            overdueStage,
           });
         }
       }
     }
+
+    actions.sort((a, b) => {
+      const aOverdue = a.ageDays >= 15 ? 1 : 0;
+      const bOverdue = b.ageDays >= 15 ? 1 : 0;
+      if (aOverdue !== bOverdue) return bOverdue - aOverdue;
+      if (aOverdue && a.type !== b.type) return a.type === 'owe' ? -1 : 1;
+      return b.ageDays - a.ageDays;
+    });
+
     return actions;
   }, [groups, user]);
+
+  const overdueReminders = useMemo(
+    () => pendingActions.filter((a) => a.ageDays >= 15),
+    [pendingActions]
+  );
 
   /**
    * Real recent activity: groups sorted by most recent update timestamp
@@ -505,6 +530,69 @@ export default function HomeScreen() {
                 </TouchableOpacity>
               ) : null}
 
+              {/* Overdue Debt Reminders Banner — Shown when any debt >= 15 days */}
+              {overdueReminders.length > 0 && activeTab === 'overview' ? (
+                <View style={styles.overdueSection}>
+                  <View style={styles.attentionHeaderRow}>
+                    <View style={styles.attentionTitleWrap}>
+                      <ThemedText style={styles.attentionIcon}>⏰</ThemedText>
+                      <ThemedText style={styles.attentionTitle}>Debt reminders</ThemedText>
+                    </View>
+                    <View style={styles.overdueCountBadge}>
+                      <ThemedText style={styles.overdueCountText}>
+                        {overdueReminders.length} overdue
+                      </ThemedText>
+                    </View>
+                  </View>
+
+                  <View style={styles.overdueCard}>
+                    {overdueReminders.map((item, idx) => {
+                      const isMonth = item.ageDays >= 30;
+                      const months = Math.floor(item.ageDays / 30);
+                      const durationLabel = isMonth
+                        ? months === 1
+                          ? '1 month'
+                          : `${months} months`
+                        : '15 days';
+                      return (
+                        <TouchableOpacity
+                          key={`ov_${item.id}`}
+                          style={[
+                            styles.overdueRow,
+                            idx < overdueReminders.length - 1 && styles.itemSeparator,
+                          ]}
+                          onPress={() => router.push(`/group/${item.groupId}`)}
+                          activeOpacity={0.75}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Overdue debt reminder in ${item.groupName}`}
+                        >
+                          <View style={styles.overdueRowTop}>
+                            <View style={[styles.overdueStageBadge, isMonth ? styles.overdueStageMonth : styles.overdueStage15d]}>
+                              <ThemedText style={[styles.overdueStageText, isMonth ? styles.overdueStageTextMonth : styles.overdueStageText15d]}>
+                                ⏰ {durationLabel} ({item.ageDays}d)
+                              </ThemedText>
+                            </View>
+                            <ThemedText
+                              style={[
+                                styles.actionAmount,
+                                { color: item.type === 'owe' ? Brand.negative : Brand.positive },
+                              ]}
+                            >
+                              {item.type === 'owe' ? `−${formatINR(item.amount)}` : `+${formatINR(item.amount)}`}
+                            </ThemedText>
+                          </View>
+                          <ThemedText style={styles.overdueRowMsg}>
+                            {item.type === 'owe'
+                              ? `It's been ${durationLabel} — you still owe ${item.counterpartyName} in ${item.groupName}.`
+                              : `It's been ${durationLabel} — ${item.counterpartyName} still owes you in ${item.groupName}.`}
+                          </ThemedText>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
+
               {/* Needs Your Attention Section — Displayed ONLY when real pending actions exist */}
               {pendingActions.length > 0 && (activeTab === 'overview' || activeTab === 'activity') ? (
                 <View style={styles.attentionSection}>
@@ -521,52 +609,68 @@ export default function HomeScreen() {
                   </View>
 
                   <View style={styles.attentionCard}>
-                    {pendingActions.map((action, idx) => (
-                      <TouchableOpacity
-                        key={action.id}
-                        style={[
-                          styles.attentionItemRow,
-                          idx < pendingActions.length - 1 && styles.itemSeparator,
-                        ]}
-                        onPress={() => router.push(`/group/${action.groupId}`)}
-                        activeOpacity={0.7}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${action.type === 'owe' ? 'Pay' : 'Incoming from'} ${action.counterpartyName} ${formatINR(action.amount)} in ${action.groupName}`}
-                      >
-                        <View style={styles.attentionItemLeft}>
-                          <View
-                            style={[
-                              styles.actionDot,
-                              { backgroundColor: action.type === 'owe' ? Brand.negative : Brand.positive },
-                            ]}
-                          />
-                          <View style={styles.actionTextWrap}>
-                            <ThemedText style={styles.actionMainText}>
-                              {action.type === 'owe' ? (
-                                <>Pay <ThemedText style={styles.boldWhite}>{action.counterpartyName}</ThemedText></>
-                              ) : (
-                                <><ThemedText style={styles.boldWhite}>{action.counterpartyName}</ThemedText> owes you</>
-                              )}
-                            </ThemedText>
-                            <ThemedText style={styles.actionGroupMeta}>
-                              in {action.groupName}
-                            </ThemedText>
+                    {pendingActions.map((action, idx) => {
+                      const isOverdueMonth = action.ageDays >= 30;
+                      const isOverdue15 = action.ageDays >= 15 && action.ageDays < 30;
+                      const months = Math.floor(action.ageDays / 30);
+                      return (
+                        <TouchableOpacity
+                          key={action.id}
+                          style={[
+                            styles.attentionItemRow,
+                            idx < pendingActions.length - 1 && styles.itemSeparator,
+                          ]}
+                          onPress={() => router.push(`/group/${action.groupId}`)}
+                          activeOpacity={0.7}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${action.type === 'owe' ? 'Pay' : 'Incoming from'} ${action.counterpartyName} ${formatINR(action.amount)} in ${action.groupName}`}
+                        >
+                          <View style={styles.attentionItemLeft}>
+                            <View
+                              style={[
+                                styles.actionDot,
+                                { backgroundColor: action.type === 'owe' ? Brand.negative : Brand.positive },
+                              ]}
+                            />
+                            <View style={styles.actionTextWrap}>
+                              <ThemedText style={styles.actionMainText}>
+                                {action.type === 'owe' ? (
+                                  <>Pay <ThemedText style={styles.boldWhite}>{action.counterpartyName}</ThemedText></>
+                                ) : (
+                                  <><ThemedText style={styles.boldWhite}>{action.counterpartyName}</ThemedText> owes you</>
+                                )}
+                              </ThemedText>
+                              <View style={styles.actionMetaRow}>
+                                <ThemedText style={styles.actionGroupMeta}>
+                                  in {action.groupName}
+                                </ThemedText>
+                                {isOverdueMonth || isOverdue15 ? (
+                                  <View style={[styles.overdueMiniChip, isOverdueMonth ? styles.overdueStageMonth : styles.overdueStage15d]}>
+                                    <ThemedText style={[styles.overdueMiniText, isOverdueMonth ? styles.overdueStageTextMonth : styles.overdueStageText15d]}>
+                                      {isOverdueMonth
+                                        ? `${months === 1 ? '1 month' : `${months} months`} (${action.ageDays}d)`
+                                        : `15+ days (${action.ageDays}d)`}
+                                    </ThemedText>
+                                  </View>
+                                ) : null}
+                              </View>
+                            </View>
                           </View>
-                        </View>
 
-                        <View style={styles.actionItemRight}>
-                          <ThemedText
-                            style={[
-                              styles.actionAmount,
-                              { color: action.type === 'owe' ? Brand.negative : Brand.positive },
-                            ]}
-                          >
-                            {action.type === 'owe' ? `−${formatINR(action.amount)}` : `+${formatINR(action.amount)}`}
-                          </ThemedText>
-                          <ThemedText style={styles.actionChevron}>›</ThemedText>
-                        </View>
-                      </TouchableOpacity>
-                    ))}
+                          <View style={styles.actionItemRight}>
+                            <ThemedText
+                              style={[
+                                styles.actionAmount,
+                                { color: action.type === 'owe' ? Brand.negative : Brand.positive },
+                              ]}
+                            >
+                              {action.type === 'owe' ? `−${formatINR(action.amount)}` : `+${formatINR(action.amount)}`}
+                            </ThemedText>
+                            <ThemedText style={styles.actionChevron}>›</ThemedText>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })}
                   </View>
                 </View>
               ) : null}
@@ -682,14 +786,23 @@ export default function HomeScreen() {
                     </ThemedView>
                   ) : (
                     <ThemedView type="backgroundElement" style={styles.groupRowsCard}>
-                      {groups.map((group) => (
-                        <GroupCard
-                          key={group.id}
-                          group={group}
-                          onPress={handleGroupPress}
-                          variant="row"
-                        />
-                      ))}
+                      {groups.map((group) => {
+                        const groupMaxOverdue = Math.max(
+                          0,
+                          ...(group.settlements || [])
+                            .filter((s) => user && (s.from.id === user.id || s.to.id === user.id))
+                            .map((s) => Number(s.ageDays || 0))
+                        );
+                        return (
+                          <GroupCard
+                            key={group.id}
+                            group={group}
+                            onPress={handleGroupPress}
+                            variant="row"
+                            overdueDays={groupMaxOverdue}
+                          />
+                        );
+                      })}
                     </ThemedView>
                   )}
                 </View>
@@ -1144,6 +1257,67 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#F0F4F8',
   },
+  overdueSection: {
+    gap: Spacing.two,
+  },
+  overdueCountBadge: {
+    backgroundColor: Brand.negativeDim,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  overdueCountText: {
+    color: Brand.negative,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  overdueCard: {
+    backgroundColor: Surfaces.darkCard,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.3)',
+    overflow: 'hidden',
+  },
+  overdueRow: {
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    gap: 6,
+  },
+  overdueRowTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  overdueStageBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  overdueStage15d: {
+    backgroundColor: Brand.warningDim,
+    borderColor: 'rgba(245, 158, 11, 0.38)',
+  },
+  overdueStageMonth: {
+    backgroundColor: Brand.negativeDim,
+    borderColor: 'rgba(239, 68, 68, 0.4)',
+  },
+  overdueStageText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  overdueStageText15d: {
+    color: Brand.warning,
+  },
+  overdueStageTextMonth: {
+    color: Brand.negative,
+  },
+  overdueRowMsg: {
+    fontSize: 13,
+    color: '#E2E8F0',
+    lineHeight: 18,
+  },
   attentionCountBadge: {
     backgroundColor: Brand.warningDim,
     paddingHorizontal: 8,
@@ -1192,10 +1366,26 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#F0F4F8',
   },
+  actionMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 3,
+  },
+  overdueMiniChip: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  overdueMiniText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
   actionGroupMeta: {
     fontSize: 11,
     color: '#7A93A6',
-    marginTop: 2,
   },
   actionItemRight: {
     flexDirection: 'row',

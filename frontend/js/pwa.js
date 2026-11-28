@@ -236,24 +236,24 @@ if ('serviceWorker' in navigator) {
         if (document.getElementById('pwa-update-toast')) return;
         const toast = document.createElement('div');
         toast.id = 'pwa-update-toast';
-        toast.style.cssText = 'position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 8px; z-index: 9999; display: flex; gap: 15px; align-items: center; box-shadow: var(--shadow); width: max-content; max-width: 90vw;';
+        toast.style.cssText = 'position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--ll-surface, #0a0e14); color: var(--ll-text, #f0f4f8); border: 1px solid var(--ll-border-bright, rgba(255,255,255,0.13)); padding: 12px 18px; border-radius: 14px; z-index: 9999; display: flex; gap: 12px; align-items: center; box-shadow: 0 12px 32px rgba(0,0,0,0.55); width: max-content; max-width: 90vw;';
 
         const text = document.createElement('span');
         text.textContent = 'App update available';
 
         const actions = document.createElement('div');
-        actions.style.cssText = 'display: flex; gap: 10px;';
+        actions.style.cssText = 'display: flex; gap: 8px;';
 
         const ignoreBtn = document.createElement('button');
         ignoreBtn.textContent = 'Later';
         ignoreBtn.className = 'btn btn-ghost';
-        ignoreBtn.style.cssText = 'color: #fff; min-height: 36px; min-width: 0; padding: 0.5rem 1rem; border: 1px solid rgba(255,255,255,0.3);';
+        ignoreBtn.style.cssText = 'color: var(--ll-text-muted, #7a93a6); min-height: 36px; min-width: 0; padding: 0.45rem 0.9rem; border: 1px solid var(--ll-border, rgba(255,255,255,0.1));';
         ignoreBtn.onclick = () => toast.remove();
 
         const updateBtn = document.createElement('button');
         updateBtn.textContent = 'Update';
-        updateBtn.className = 'btn';
-        updateBtn.style.cssText = 'min-height: 36px; min-width: 0; padding: 0.5rem 1rem;';
+        updateBtn.className = 'btn btn-primary';
+        updateBtn.style.cssText = 'min-height: 36px; min-width: 0; padding: 0.45rem 0.95rem;';
         updateBtn.onclick = () => {
           // 1. Guard active payment flow
           const isPaymentActive = window.isPaymentActive ||

@@ -233,11 +233,13 @@ if (require.main === module) {
       console.log('[Scheduler] In-process scheduler enabled via ENABLE_IN_PROCESS_SCHEDULER');
       const debtReminderService = require('./services/debtReminderService');
       const intervalMs = parseInt(process.env.SCHEDULER_INTERVAL_MS, 10) || 24 * 60 * 60 * 1000;
-      setInterval(() => {
+      const runSweep = () => {
         debtReminderService.sendDebtReminders().catch((err) => {
           console.error('[DebtReminderService] In-process run error:', err?.message || err);
         });
-      }, intervalMs);
+      };
+      setTimeout(runSweep, 15000).unref();
+      setInterval(runSweep, intervalMs).unref();
     } else {
       console.log('[Scheduler] In-process timer disabled. Scheduled debt reminders are managed via external cron invoking POST /api/notifications/reminders/run');
     }

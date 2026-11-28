@@ -195,13 +195,13 @@ export function NotificationInboxModal({
 
         <View style={styles.itemContent}>
           <View style={styles.itemHeaderRow}>
-            <ThemedText style={[styles.itemTitle, isUnread && styles.itemTitleUnread]} numberOfLines={1}>
+            <ThemedText style={[styles.itemTitle, isUnread && styles.itemTitleUnread]} numberOfLines={2}>
               {item.title}
             </ThemedText>
             <ThemedText style={styles.itemTime}>{timeAgo}</ThemedText>
           </View>
 
-          <ThemedText style={styles.itemBody} numberOfLines={2}>
+          <ThemedText style={styles.itemBody} numberOfLines={4}>
             {item.body}
           </ThemedText>
         </View>
@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
   },
   itemHeaderRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: Spacing.two,
   },

@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   btnText: {
-    color: '#fff',
+    color: '#030507',
     fontWeight: '700',
     fontSize: 15,
   },

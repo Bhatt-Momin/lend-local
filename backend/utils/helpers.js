@@ -10,6 +10,208 @@ function signToken(userId) {
   );
 }
 
+function getOverdueStage(ageDays) {
+  const days = Number(ageDays) || 0;
+  if (days >= 30) return '1m';
+  if (days >= 15) return '15d';
+  return 'none';
+}
+
+function getIdStr(entity) {
+  if (!entity) return null;
+  if (typeof entity === 'string') return entity;
+  return (entity._id || entity.id || entity).toString();
+}
+
+function resolveExpenseAllocations(ex, strict = true) {
+  const expenseAmountPaise = Math.round(Number(ex.amount || 0) * 100);
+
+  let payersList = [];
+  if (Array.isArray(ex.payers) && ex.payers.length > 0) {
+    payersList = ex.payers
+      .map((p) => ({
+        userId: getIdStr(p.user),
+        amountPaise: Math.round(Number(p.amount || 0) * 100),
+      }))
+      .filter((p) => p.userId && p.amountPaise > 0);
+  }
+  if (payersList.length === 0) {
+    const payerId = getIdStr(ex.paidBy);
+    if (payerId) {
+      payersList = [{ userId: payerId, amountPaise: expenseAmountPaise }];
+    }
+  }
+
+  if (!Array.isArray(ex.splits) || ex.splits.length === 0) {
+    if (strict && expenseAmountPaise > 0) {
+      throw new Error(
+        `Data integrity error: Expense "${ex.description || ex._id || 'unknown'}" has no split allocations`
+      );
+    }
+    return { expenseAmountPaise, payersList, splitSharesPaise: [] };
+  }
+
+  const splitSharesPaise = ex.splits.map((s) => Math.round(Number(s.share || 0) * 100));
+  const totalSplitPaise = splitSharesPaise.reduce((acc, p) => acc + p, 0);
+
+  const diff = expenseAmountPaise - totalSplitPaise;
+  if (diff !== 0) {
+    const activeSplits = ex.splits.filter((s) => Number(s.share || 0) > 0);
+    const activeCount = activeSplits.length;
+    const rawShares = activeSplits.map((s) => Number(s.share || 0));
+    const maxShare = rawShares.length > 0 ? Math.max(...rawShares) : 0;
+    const minShare = rawShares.length > 0 ? Math.min(...rawShares) : 0;
+    const sharesVirtuallyEqual = (maxShare - minShare) <= 0.01 + 1e-9;
+    const isLegacyEqual = (ex.splitType === 'equal' || !ex.splitType) && sharesVirtuallyEqual;
+
+    if (isLegacyEqual && activeCount > 0 && Math.abs(diff) < activeCount) {
+      const step = diff > 0 ? 1 : -1;
+      let count = Math.abs(diff);
+      for (let i = 0; i < ex.splits.length && count > 0; i++) {
+        if (splitSharesPaise[i] > 0 && splitSharesPaise[i] + step >= 0) {
+          splitSharesPaise[i] += step;
+          count--;
+        }
+      }
+      if (strict && count > 0) {
+        throw new Error(
+          `Data integrity error: Expense "${ex.description || ex._id || 'unknown'}" has unreconcilable allocations (allocated ₹${(totalSplitPaise / 100).toFixed(2)} of ₹${(expenseAmountPaise / 100).toFixed(2)})`
+        );
+      }
+    } else if (strict) {
+      throw new Error(
+        `Data integrity error: Expense "${ex.description || ex._id || 'unknown'}" has unreconcilable allocations (allocated ₹${(totalSplitPaise / 100).toFixed(2)} of ₹${(expenseAmountPaise / 100).toFixed(2)})`
+      );
+    }
+  }
+
+  return { expenseAmountPaise, payersList, splitSharesPaise };
+}
+
+/**
+ * Computes the oldest unpaid charge date per unordered user pair using FIFO settlement matching.
+ * Supports single-payer, multi-payer, partial settlements, and direction reversals.
+ */
+function computePairwiseDebtAges({ expenses = [], payments = [], asOfDate = new Date() } = {}) {
+  const MS_PER_DAY = 24 * 60 * 60 * 1000;
+  const eventsByPair = new Map();
+
+  const pushPairEvent = (fromId, toId, amountPaise, date, kind) => {
+    if (!fromId || !toId || fromId === toId || amountPaise <= 0) return;
+    const [u1, u2] = fromId < toId ? [fromId, toId] : [toId, fromId];
+    const key = `${u1}:${u2}`;
+    if (!eventsByPair.has(key)) eventsByPair.set(key, []);
+    eventsByPair.get(key).push({
+      dir: fromId === u1 ? 1 : -1, // 1 means u1 -> u2 obligation; -1 means u2 -> u1 obligation
+      amountPaise,
+      date,
+      kind,
+    });
+  };
+
+  for (const ex of expenses) {
+    const rawDate = ex.date || ex.createdAt;
+    const parsedDate = rawDate ? new Date(rawDate) : null;
+    const validDate = parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate : null;
+
+    const { expenseAmountPaise, payersList, splitSharesPaise } = resolveExpenseAllocations(ex, false);
+    if (!Array.isArray(ex.splits) || ex.splits.length === 0) continue;
+
+    for (let i = 0; i < ex.splits.length; i++) {
+      const splitUserId = getIdStr(ex.splits[i].user);
+      const sharePaise = splitSharesPaise[i];
+      if (!splitUserId || sharePaise <= 0) continue;
+
+      if (payersList.length === 1) {
+        const singlePayerId = payersList[0].userId;
+        if (singlePayerId && splitUserId !== singlePayerId) {
+          pushPairEvent(splitUserId, singlePayerId, sharePaise, validDate, 0);
+        }
+      } else if (payersList.length > 1 && expenseAmountPaise > 0) {
+        for (const p of payersList) {
+          if (p.userId && p.userId !== splitUserId && p.amountPaise > 0) {
+            const portionPaise = Math.round(sharePaise * (p.amountPaise / expenseAmountPaise));
+            if (portionPaise > 0) {
+              pushPairEvent(splitUserId, p.userId, portionPaise, validDate, 0);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  for (const p of payments) {
+    if (p.status !== 'paid' && p.status !== 'recipient_confirmed') continue;
+    const fromId = getIdStr(p.from);
+    const toId = getIdStr(p.to);
+    const amtPaise = Math.round(Number(p.amount || 0) * 100);
+    if (!fromId || !toId || fromId === toId || amtPaise <= 0) continue;
+
+    const rawPayDate = p.confirmedAt || p.updatedAt || p.createdAt;
+    const parsedPayDate = rawPayDate ? new Date(rawPayDate) : null;
+    const validPayDate = parsedPayDate && !isNaN(parsedPayDate.getTime()) ? parsedPayDate : null;
+    // Paying fromId -> toId offsets fromId's obligation to toId (same direction as toId charging fromId)
+    pushPairEvent(toId, fromId, amtPaise, validPayDate, 1);
+  }
+
+  const refMs = asOfDate.getTime();
+  const ageMap = new Map();
+
+  for (const [key, events] of eventsByPair.entries()) {
+    events.sort((a, b) => {
+      const ta = a.date ? a.date.getTime() : 0;
+      const tb = b.date ? b.date.getTime() : 0;
+      return ta - tb || a.kind - b.kind;
+    });
+
+    const queue = [];
+    let ownerDir = 0;
+
+    for (const ev of events) {
+      let rem = ev.amountPaise;
+      if (queue.length === 0 || ownerDir === ev.dir) {
+        ownerDir = ev.dir;
+        queue.push({ date: ev.date, amountPaise: rem });
+      } else {
+        while (rem > 0 && queue.length > 0) {
+          if (queue[0].amountPaise <= rem) {
+            rem -= queue[0].amountPaise;
+            queue.shift();
+          } else {
+            queue[0].amountPaise -= rem;
+            rem = 0;
+          }
+        }
+        if (queue.length === 0) {
+          if (rem > 0) {
+            ownerDir = ev.dir;
+            queue.push({ date: ev.date, amountPaise: rem });
+          } else {
+            ownerDir = 0;
+          }
+        }
+      }
+    }
+
+    if (queue.length > 0 && ownerDir !== 0) {
+      const [u1, u2] = key.split(':');
+      const debtorId = ownerDir === 1 ? u1 : u2;
+      const creditorId = ownerDir === 1 ? u2 : u1;
+      const oldestDate = queue[0].date;
+      const ageDays = oldestDate
+        ? Math.max(0, Math.floor((refMs - oldestDate.getTime()) / MS_PER_DAY))
+        : 0;
+      ageMap.set(`${debtorId}->${creditorId}`, {
+        oldestUnpaidDate: oldestDate ? oldestDate.toISOString() : null,
+        ageDays,
+        overdueStage: getOverdueStage(ageDays),
+      });
+    }
+  }
+
+  return ageMap;
+}
+
 /**
  * Authoritative ledger calculation using exact integer paise arithmetic.
  * Accounting rule:
@@ -20,7 +222,7 @@ function signToken(userId) {
  * Negative = member owes money (debtor)
  * Net group balance sums identically to zero.
  */
-function calculateLedger({ expenses = [], payments = [], members = [], nameMap = {} }) {
+function calculateLedger({ expenses = [], payments = [], members = [], nameMap = {}, asOfDate = new Date() }) {
   const netPaise = {};
   const pairwiseNetPaise = {};
 
@@ -38,32 +240,15 @@ function calculateLedger({ expenses = [], payments = [], members = [], nameMap =
   };
 
   members.forEach((m) => {
-    const id = (m._id || m.id || m).toString();
-    netPaise[id] = 0;
+    const id = getIdStr(m);
+    if (id) netPaise[id] = 0;
   });
 
   let totalSpentPaise = 0;
 
   for (const ex of expenses) {
-    const expenseAmountPaise = Math.round(Number(ex.amount || 0) * 100);
+    const { expenseAmountPaise, payersList, splitSharesPaise } = resolveExpenseAllocations(ex, true);
     totalSpentPaise += expenseAmountPaise;
-
-    // --- MULTI-PAYER RESOLUTION ---
-    let payersList = [];
-    if (Array.isArray(ex.payers) && ex.payers.length > 0) {
-      payersList = ex.payers
-        .map((p) => ({
-          userId: (p.user?._id || p.user?.id || p.user)?.toString(),
-          amountPaise: Math.round(Number(p.amount || 0) * 100),
-        }))
-        .filter((p) => p.userId && p.amountPaise > 0);
-    }
-    if (payersList.length === 0) {
-      const payerId = ex.paidBy ? (ex.paidBy._id || ex.paidBy.id || ex.paidBy).toString() : null;
-      if (payerId) {
-        payersList = [{ userId: payerId, amountPaise: expenseAmountPaise }];
-      }
-    }
 
     // Credit each payer with their contributed amount
     for (const p of payersList) {
@@ -72,57 +257,12 @@ function calculateLedger({ expenses = [], payments = [], members = [], nameMap =
     }
 
     if (!Array.isArray(ex.splits) || ex.splits.length === 0) {
-      if (expenseAmountPaise > 0) {
-        throw new Error(
-          `Data integrity error: Expense "${ex.description || ex._id || 'unknown'}" has no split allocations`
-        );
-      }
       continue;
-    }
-
-    const splitSharesPaise = ex.splits.map((s) => Math.round(Number(s.share || 0) * 100));
-    const totalSplitPaise = splitSharesPaise.reduce((acc, p) => acc + p, 0);
-
-    const diff = expenseAmountPaise - totalSplitPaise;
-    if (diff !== 0) {
-      // Reconcile ONLY identifiable legacy rounding discrepancies.
-      // Identifiable if:
-      // 1. Explicitly equal split or legacy record without splitType where non-zero shares are virtually identical (difference <= 1 paisa)
-      // 2. Discrepancy is strictly within the mathematical bound of equal integer division (|diff| < activeCount)
-      const activeSplits = ex.splits.filter((s) => Number(s.share || 0) > 0);
-      const activeCount = activeSplits.length;
-      const rawShares = activeSplits.map((s) => Number(s.share || 0));
-      const maxShare = rawShares.length > 0 ? Math.max(...rawShares) : 0;
-      const minShare = rawShares.length > 0 ? Math.min(...rawShares) : 0;
-      const sharesVirtuallyEqual = (maxShare - minShare) <= 0.01 + 1e-9;
-      const isLegacyEqual = (ex.splitType === 'equal' || !ex.splitType) && sharesVirtuallyEqual;
-
-      if (isLegacyEqual && activeCount > 0 && Math.abs(diff) < activeCount) {
-        const step = diff > 0 ? 1 : -1;
-        let count = Math.abs(diff);
-        for (let i = 0; i < ex.splits.length && count > 0; i++) {
-          // Distribute 1 paisa only to active participants with positive share, never producing negative share
-          if (splitSharesPaise[i] > 0 && splitSharesPaise[i] + step >= 0) {
-            splitSharesPaise[i] += step;
-            count--;
-          }
-        }
-        if (count > 0) {
-          throw new Error(
-            `Data integrity error: Expense "${ex.description || ex._id || 'unknown'}" has unreconcilable allocations (allocated ₹${(totalSplitPaise / 100).toFixed(2)} of ₹${(expenseAmountPaise / 100).toFixed(2)})`
-          );
-        }
-      } else {
-        // Materially inconsistent, arbitrary discrepancy, or invalid custom split
-        throw new Error(
-          `Data integrity error: Expense "${ex.description || ex._id || 'unknown'}" has unreconcilable allocations (allocated ₹${(totalSplitPaise / 100).toFixed(2)} of ₹${(expenseAmountPaise / 100).toFixed(2)})`
-        );
-      }
     }
 
     for (let i = 0; i < ex.splits.length; i++) {
       const s = ex.splits[i];
-      const splitUserId = s.user ? (s.user._id || s.user.id || s.user).toString() : null;
+      const splitUserId = getIdStr(s.user);
       const sharePaise = splitSharesPaise[i];
       if (splitUserId) {
         if (netPaise[splitUserId] === undefined) netPaise[splitUserId] = 0;
@@ -154,8 +294,8 @@ function calculateLedger({ expenses = [], payments = [], members = [], nameMap =
       continue;
     }
 
-    const fromId = p.from ? (p.from._id || p.from.id || p.from).toString() : null;
-    const toId = p.to ? (p.to._id || p.to.id || p.to).toString() : null;
+    const fromId = getIdStr(p.from);
+    const toId = getIdStr(p.to);
     const amtPaise = Math.round(Number(p.amount || 0) * 100);
 
     if (fromId && toId && fromId !== toId && amtPaise > 0) {
@@ -176,28 +316,32 @@ function calculateLedger({ expenses = [], payments = [], members = [], nameMap =
     net: paise / 100,
   }));
 
-  // Direct pairwise settlements
+  const debtAges = computePairwiseDebtAges({ expenses, payments, asOfDate });
+
+  // Direct pairwise settlements enriched with FIFO debt age metadata
   const settlements = [];
 
   for (const [key, netPaiseValue] of Object.entries(pairwiseNetPaise)) {
     if (netPaiseValue === 0) continue;
     const [u1, u2] = key.split(':');
 
-    if (netPaiseValue > 0) {
-      // u1 owes u2
-      settlements.push({
-        from: { id: u1, userId: u1, name: nameMap[u1] || 'Unknown' },
-        to: { id: u2, userId: u2, name: nameMap[u2] || 'Unknown' },
-        amount: netPaiseValue / 100,
-      });
-    } else {
-      // u2 owes u1
-      settlements.push({
-        from: { id: u2, userId: u2, name: nameMap[u2] || 'Unknown' },
-        to: { id: u1, userId: u1, name: nameMap[u1] || 'Unknown' },
-        amount: (-netPaiseValue) / 100,
-      });
-    }
+    const debtorId = netPaiseValue > 0 ? u1 : u2;
+    const creditorId = netPaiseValue > 0 ? u2 : u1;
+    const absPaise = Math.abs(netPaiseValue);
+    const ageInfo = debtAges.get(`${debtorId}->${creditorId}`) || {
+      oldestUnpaidDate: null,
+      ageDays: 0,
+      overdueStage: 'none',
+    };
+
+    settlements.push({
+      from: { id: debtorId, userId: debtorId, name: nameMap[debtorId] || 'Unknown' },
+      to: { id: creditorId, userId: creditorId, name: nameMap[creditorId] || 'Unknown' },
+      amount: absPaise / 100,
+      oldestUnpaidDate: ageInfo.oldestUnpaidDate,
+      ageDays: ageInfo.ageDays,
+      overdueStage: ageInfo.overdueStage,
+    });
   }
 
   // Sort settlements deterministically: amount desc, from.id asc, to.id asc
@@ -322,6 +466,8 @@ module.exports = {
   getGroupLedgerWithBudget,
   checkParticipation,
   calculateLedger,
+  computePairwiseDebtAges,
+  getOverdueStage,
   validatePaymentAmount,
 };
 

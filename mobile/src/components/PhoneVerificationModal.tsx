@@ -554,8 +554,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
   },
   btnText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
+    color: '#030507',
+    fontWeight: '700',
     fontSize: 15,
   },
   outlineBtn: {

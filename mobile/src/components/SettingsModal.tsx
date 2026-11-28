@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  ScrollView,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -110,147 +111,153 @@ export function SettingsModal({
             </TouchableOpacity>
           </View>
 
-          {/* User Profile Card */}
-          <View style={styles.profileCard}>
-            <View style={styles.avatarBadge}>
-              <ThemedText style={styles.avatarText}>
-                {user.name.charAt(0).toUpperCase()}
-              </ThemedText>
-            </View>
-            <View style={styles.profileInfo}>
-              <ThemedText style={styles.profileName} numberOfLines={1}>
-                {user.name}
-              </ThemedText>
-              <ThemedText style={styles.profileEmail} numberOfLines={1}>
-                {user.email}
-              </ThemedText>
-            </View>
-          </View>
-
-          {/* Settings Section: Payment & Receiving */}
-          <View style={styles.section}>
-            <ThemedText style={styles.sectionLabel}>Payments</ThemedText>
-
-            <View style={styles.settingRow}>
-              <View style={styles.settingInfo}>
-                <ThemedText style={styles.settingTitle}>Receiving UPI ID</ThemedText>
-                <ThemedText
-                  style={[styles.settingSub, upiStyle]}
-                  numberOfLines={1}
-                >
-                  {upiDisplay}
-                </ThemedText>
-              </View>
-
-              <TouchableOpacity
-                onPress={() => {
-                  if (isRefreshingUser) return;
-                  if (user.upiId === undefined && onRefreshUser) {
-                    onRefreshUser();
-                  } else {
-                    onOpenUpiModal(user.upiId);
-                  }
-                }}
-                disabled={isRefreshingUser}
-                style={styles.actionPillBtn}
-                accessibilityRole="button"
-                accessibilityLabel={upiAccessibilityLabel}
-              >
-                <ThemedText style={styles.actionPillText}>
-                  {upiButtonLabel}
-                </ThemedText>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Settings Section: Security & Recovery */}
-          <View style={styles.section}>
-            <ThemedText style={styles.sectionLabel}>Security & Recovery</ThemedText>
-
-            <View style={styles.settingRow}>
-              <View style={styles.settingInfo}>
-                <ThemedText style={styles.settingTitle}>Phone Recovery</ThemedText>
-                <ThemedText
-                  style={[
-                    styles.settingSub,
-                    user.phoneVerified ? styles.phoneVerifiedActive : styles.phoneMuted,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {user.phoneVerified && user.phoneNumber
-                    ? `${user.phoneNumber} (Verified)`
-                    : 'Not verified (SMS recovery inactive)'}
-                </ThemedText>
-              </View>
-
-              <TouchableOpacity
-                onPress={onOpenPhoneModal}
-                style={[
-                  styles.actionPillBtn,
-                  user.phoneVerified ? styles.actionPillBtnSecondary : undefined,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  user.phoneVerified
-                    ? `Verified phone ${user.phoneNumber}. Tap to manage.`
-                    : 'Phone not verified. Tap to verify.'
-                }
-              >
-                <ThemedText
-                  style={[
-                    styles.actionPillText,
-                    user.phoneVerified ? styles.actionPillTextSecondary : undefined,
-                  ]}
-                >
-                  {user.phoneVerified ? 'Manage' : '+ Verify'}
-                </ThemedText>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Settings Section: Network / Server */}
-          <View style={styles.section}>
-            <ThemedText style={styles.sectionLabel}>Developer & Network</ThemedText>
-
-            <View style={styles.settingRow}>
-              <View style={styles.settingInfo}>
-                <ThemedText style={styles.settingTitle}>Server Connection</ThemedText>
-                <ThemedText style={styles.settingSub} numberOfLines={1}>
-                  API host & health status
-                </ThemedText>
-              </View>
-
-              <TouchableOpacity
-                onPress={onOpenServerModal}
-                style={[styles.actionPillBtn, styles.actionPillBtnSecondary]}
-                accessibilityRole="button"
-                accessibilityLabel="Configure server connection"
-              >
-                <ThemedText style={styles.actionPillTextSecondary}>
-                  Manage
-                </ThemedText>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Divider */}
-          <View style={styles.divider} />
-
-          {/* Sign Out Action */}
-          <TouchableOpacity
-            style={styles.logoutBtn}
-            onPress={onLogout}
-            disabled={isLoggingOut}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Sign out of account"
+          <ScrollView
+            style={styles.scrollBody}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
           >
-            {isLoggingOut ? (
-              <ActivityIndicator size="small" color={Brand.negative} />
-            ) : (
-              <ThemedText style={styles.logoutBtnText}>Sign Out</ThemedText>
-            )}
-          </TouchableOpacity>
+            {/* User Profile Card */}
+            <View style={styles.profileCard}>
+              <View style={styles.avatarBadge}>
+                <ThemedText style={styles.avatarText}>
+                  {user.name.charAt(0).toUpperCase()}
+                </ThemedText>
+              </View>
+              <View style={styles.profileInfo}>
+                <ThemedText style={styles.profileName} numberOfLines={1}>
+                  {user.name}
+                </ThemedText>
+                <ThemedText style={styles.profileEmail} numberOfLines={1}>
+                  {user.email}
+                </ThemedText>
+              </View>
+            </View>
+
+            {/* Settings Section: Payment & Receiving */}
+            <View style={styles.section}>
+              <ThemedText style={styles.sectionLabel}>Payments</ThemedText>
+
+              <View style={styles.settingRow}>
+                <View style={styles.settingInfo}>
+                  <ThemedText style={styles.settingTitle}>Receiving UPI ID</ThemedText>
+                  <ThemedText
+                    style={[styles.settingSub, upiStyle]}
+                    numberOfLines={1}
+                  >
+                    {upiDisplay}
+                  </ThemedText>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => {
+                    if (isRefreshingUser) return;
+                    if (user.upiId === undefined && onRefreshUser) {
+                      onRefreshUser();
+                    } else {
+                      onOpenUpiModal(user.upiId);
+                    }
+                  }}
+                  disabled={isRefreshingUser}
+                  style={styles.actionPillBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={upiAccessibilityLabel}
+                >
+                  <ThemedText style={styles.actionPillText}>
+                    {upiButtonLabel}
+                  </ThemedText>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Settings Section: Security & Recovery */}
+            <View style={styles.section}>
+              <ThemedText style={styles.sectionLabel}>Security & Recovery</ThemedText>
+
+              <View style={styles.settingRow}>
+                <View style={styles.settingInfo}>
+                  <ThemedText style={styles.settingTitle}>Phone Recovery</ThemedText>
+                  <ThemedText
+                    style={[
+                      styles.settingSub,
+                      user.phoneVerified ? styles.phoneVerifiedActive : styles.phoneMuted,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {user.phoneVerified && user.phoneNumber
+                      ? `${user.phoneNumber} (Verified)`
+                      : 'Not verified (SMS recovery inactive)'}
+                  </ThemedText>
+                </View>
+
+                <TouchableOpacity
+                  onPress={onOpenPhoneModal}
+                  style={[
+                    styles.actionPillBtn,
+                    user.phoneVerified ? styles.actionPillBtnSecondary : undefined,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    user.phoneVerified
+                      ? `Verified phone ${user.phoneNumber}. Tap to manage.`
+                      : 'Phone not verified. Tap to verify.'
+                  }
+                >
+                  <ThemedText
+                    style={[
+                      styles.actionPillText,
+                      user.phoneVerified ? styles.actionPillTextSecondary : undefined,
+                    ]}
+                  >
+                    {user.phoneVerified ? 'Manage' : '+ Verify'}
+                  </ThemedText>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Settings Section: Network / Server */}
+            <View style={styles.section}>
+              <ThemedText style={styles.sectionLabel}>Developer & Network</ThemedText>
+
+              <View style={styles.settingRow}>
+                <View style={styles.settingInfo}>
+                  <ThemedText style={styles.settingTitle}>Server Connection</ThemedText>
+                  <ThemedText style={styles.settingSub} numberOfLines={1}>
+                    API host & health status
+                  </ThemedText>
+                </View>
+
+                <TouchableOpacity
+                  onPress={onOpenServerModal}
+                  style={[styles.actionPillBtn, styles.actionPillBtnSecondary]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Configure server connection"
+                >
+                  <ThemedText style={styles.actionPillTextSecondary}>
+                    Manage
+                  </ThemedText>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Divider */}
+            <View style={styles.divider} />
+
+            {/* Sign Out Action */}
+            <TouchableOpacity
+              style={styles.logoutBtn}
+              onPress={onLogout}
+              disabled={isLoggingOut}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Sign out of account"
+            >
+              {isLoggingOut ? (
+                <ActivityIndicator size="small" color={Brand.negative} />
+              ) : (
+                <ThemedText style={styles.logoutBtnText}>Sign Out</ThemedText>
+              )}
+            </TouchableOpacity>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -271,6 +278,7 @@ const styles = StyleSheet.create({
   dialog: {
     width: '100%',
     maxWidth: 420,
+    maxHeight: '88%',
     backgroundColor: Surfaces.darkCard,
     borderColor: Surfaces.darkBorder,
     borderWidth: 1,
@@ -282,6 +290,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.4,
     shadowRadius: 16,
+  },
+  scrollBody: {
+    flexGrow: 0,
+  },
+  scrollContent: {
+    gap: Spacing.three,
   },
   dialogHeader: {
     flexDirection: 'row',

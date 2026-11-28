@@ -1,6 +1,6 @@
 importScripts("/js/helpers.js");
 
-const CACHE_NAME = "lendlocal-v21";
+const CACHE_NAME = "lendlocal-v23";
 
 const STATIC_ASSETS = [
   "/",
@@ -8,6 +8,7 @@ const STATIC_ASSETS = [
   "/offline.html",
   "/login.html",
   "/register.html",
+  "/forgot-password.html",
   "/dashboard.html",
   "/group.html",
   "/css/styles.css",
@@ -20,6 +21,7 @@ const STATIC_ASSETS = [
   "/js/helpers.js",
   "/js/math.js",
   "/js/api.js",
+  "/js/notifications.js",
   "/js/pwa.js",
   "/js/firebase.js",
   "/js/dashboard.js",

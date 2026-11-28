@@ -1447,7 +1447,7 @@ const styles = StyleSheet.create({
     minWidth: 120,
   },
   payBtnText: {
-    color: '#FFFFFF',
+    color: '#030507',
     fontSize: 14,
     fontWeight: '700',
   },
@@ -1514,7 +1514,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#10B981',
   },
   confirmBtnText: {
-    color: '#FFFFFF',
+    color: '#030507',
     fontSize: 15,
     fontWeight: '700',
   },
@@ -1532,7 +1532,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#10B981',
   },
   claimBtnText: {
-    color: '#FFFFFF',
+    color: '#030507',
     fontSize: 15,
     fontWeight: '700',
   },
@@ -1550,7 +1550,7 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.primary,
   },
   primaryBtnText: {
-    color: '#FFFFFF',
+    color: '#030507',
     fontSize: 14,
     fontWeight: '700',
   },

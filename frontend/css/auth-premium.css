@@ -8,7 +8,6 @@ body.ll-auth-page .auth-shell {
   align-items: center !important;
   justify-content: center !important;
   flex-direction: column !important;
-  align-items: center !important;
   min-height: 100vh !important;
   min-height: 100dvh !important;
   background: transparent !important;
@@ -125,19 +124,6 @@ body.ll-auth-page .auth-brand strong {
   font-weight: 800 !important;
   color: var(--ll-text) !important;
   letter-spacing: -0.02em !important;
-}
-
-@media (max-width: 480px) {
-  body.ll-auth-page .auth-shell {
-    padding: calc(1rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px)) !important;
-  }
-  body.ll-auth-page .auth-card {
-    padding: 2rem 1.5rem !important;
-  }
-  body.ll-auth-page .auth-app-card {
-    padding: 1rem 1.25rem !important;
-    margin-top: 0.75rem !important;
-  }
 }
 
 /* Native Android App Download Card */
@@ -286,4 +272,17 @@ body.ll-auth-page .auth-app-note {
   text-align: center !important;
   margin: 0.5rem 0 0 !important;
   line-height: 1.35 !important;
+}
+
+@media (max-width: 480px) {
+  body.ll-auth-page .auth-shell {
+    padding: calc(1rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px)) !important;
+  }
+  body.ll-auth-page .auth-card {
+    padding: 2rem 1.5rem !important;
+  }
+  body.ll-auth-page .auth-app-card {
+    padding: 1rem 1.25rem !important;
+    margin-top: 0.75rem !important;
+  }
 }

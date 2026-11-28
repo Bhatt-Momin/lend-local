@@ -11,14 +11,17 @@ interface GroupCardProps {
   group: GroupSummary;
   onPress: (group: GroupSummary) => void;
   variant?: 'card' | 'row';
+  overdueDays?: number;
 }
 
-export function GroupCard({ group, onPress, variant = 'card' }: GroupCardProps) {
+export function GroupCard({ group, onPress, variant = 'card', overdueDays = 0 }: GroupCardProps) {
   const tone = getBalanceTone(group.myBalance);
   const balanceColor = BALANCE_COLORS[tone];
   const balanceText = getBalanceLabel(group.myBalance);
 
   if (variant === 'row') {
+    const isMonthOverdue = overdueDays >= 30;
+    const is15dOverdue = overdueDays >= 15 && overdueDays < 30;
     return (
       <TouchableOpacity
         onPress={() => onPress(group)}
@@ -41,6 +44,13 @@ export function GroupCard({ group, onPress, variant = 'card' }: GroupCardProps) 
               {!group.isActiveMember ? (
                 <View style={styles.historyBadgeSmall}>
                   <ThemedText style={styles.historyTextSmall}>History</ThemedText>
+                </View>
+              ) : null}
+              {isMonthOverdue || is15dOverdue ? (
+                <View style={[styles.overdueRowChip, isMonthOverdue ? styles.overdueChipMonth : styles.overdueChip15d]}>
+                  <ThemedText style={[styles.overdueRowChipText, isMonthOverdue ? styles.overdueTextMonth : styles.overdueText15d]}>
+                    {isMonthOverdue ? '⏰ 1m+' : '⏰ 15d+'}
+                  </ThemedText>
                 </View>
               ) : null}
             </View>
@@ -267,12 +277,14 @@ const styles = StyleSheet.create({
   rowTitleWrap: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
   },
   rowName: {
     fontSize: 15,
     fontWeight: '700',
     color: '#F0F4F8',
+    flexShrink: 1,
   },
   rowMeta: {
     fontSize: 12,
@@ -302,5 +314,29 @@ const styles = StyleSheet.create({
     color: Brand.warning,
     fontSize: 10,
     fontWeight: '700',
+  },
+  overdueRowChip: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  overdueChip15d: {
+    backgroundColor: Brand.warningDim,
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+  },
+  overdueChipMonth: {
+    backgroundColor: Brand.negativeDim,
+    borderColor: 'rgba(239, 68, 68, 0.35)',
+  },
+  overdueRowChipText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  overdueText15d: {
+    color: Brand.warning,
+  },
+  overdueTextMonth: {
+    color: Brand.negative,
   },
 });

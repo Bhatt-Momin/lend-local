@@ -38,7 +38,7 @@ function renderRecoveryPanel() {
   if (!panel) {
     panel = document.createElement('div');
     panel.id = 'unresolved-recovery-panel';
-    panel.style.cssText = "position: fixed; top: 10px; left: 10px; right: 10px; max-width: 400px; margin: 0 auto; background: var(--ll-bg-secondary, #333); color: var(--ll-text-primary, #fff); padding: 15px; border-radius: 8px; z-index: 10000; box-shadow: 0 4px 15px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--ll-color-danger, #ff4444); font-size: 0.9rem; max-height: 90vh; overflow-y: auto;";
+    panel.style.cssText = "position: fixed; top: 10px; left: 10px; right: 10px; max-width: 400px; margin: 0 auto; background: var(--ll-surface, #0a0e14); color: var(--ll-text, #f0f4f8); padding: 15px; border-radius: 12px; z-index: 10000; box-shadow: 0 12px 30px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--ll-negative, #fb7185); font-size: 0.9rem; max-height: 90vh; overflow-y: auto;";
     document.body.appendChild(panel);
   }
 
@@ -47,14 +47,14 @@ function renderRecoveryPanel() {
 
   panel.innerHTML = `
     <div>
-      <strong style="color: var(--ll-color-danger, #ff4444);">Unresolved Actions:</strong><br>
+      <strong style="color: var(--ll-negative, #fb7185);">Unresolved Actions:</strong><br>
       Network interrupted changes on: ${resourcesList}.<br>
       <span style="font-size: 0.85rem; opacity: 0.9; margin-top:5px; display:inline-block;">
         We cannot automatically confirm if these succeeded. Manual confirmation does not guarantee duplicate prevention. Please review the server data below to verify before continuing.
       </span>
     </div>
     <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;">
-      ${canReload ? `<button id="panel-reload" class="btn btn-outline" style="flex: 1; min-width: 140px; min-height: 36px; padding: 0.5rem; font-size: 0.85rem;">Review Current Data</button>` : `<span style="font-size: 0.8rem; opacity:0.7; align-self:center;">Manual refresh required to review</span>`}
+      ${canReload ? `<button id="panel-reload" class="btn btn-ghost" style="flex: 1; min-width: 140px; min-height: 36px; padding: 0.5rem; font-size: 0.85rem;">Review Current Data</button>` : `<span style="font-size: 0.8rem; opacity:0.7; align-self:center;">Manual refresh required to review</span>`}
       <button id="panel-unlock" class="btn btn-primary" style="flex: 1; min-width: 140px; min-height: 36px; padding: 0.5rem; font-size: 0.85rem;" disabled>Acknowledge & Unlock</button>
     </div>
   `;

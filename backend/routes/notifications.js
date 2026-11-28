@@ -13,6 +13,16 @@ const router = express.Router();
 router.get('/', protect, async (req, res) => {
   try {
     const userId = req.user._id;
+
+    // Non-blocking throttled sweep (once per 6h per user) ensures 15d / 1m overdue reminders
+    // are generated on app open even if external cron or in-process timers are inactive.
+    try {
+      const debtReminderService = require('../services/debtReminderService');
+      await debtReminderService.ensureUserDebtReminders(userId);
+    } catch (sweepErr) {
+      console.warn('Auto reminder sweep error (non-fatal):', sweepErr?.message);
+    }
+
     const limitParam = parseInt(req.query.limit, 10);
     const limit = !isNaN(limitParam) && limitParam > 0 ? Math.min(limitParam, 100) : 30;
     const unreadOnly = req.query.unreadOnly === 'true' || req.query.unreadOnly === '1';
@@ -177,10 +187,42 @@ function requireSchedulerSecret(req, res, next) {
   next();
 }
 
+/* =====================================================
+   MANUAL DEBT REMINDER (CREDITOR -> DEBTOR, 24H COOLDOWN)
+===================================================== */
+router.post('/reminders/manual', protect, async (req, res) => {
+  try {
+    const { groupId, debtorId } = req.body || {};
+
+    if (!mongoose.Types.ObjectId.isValid(String(groupId || '')) || !mongoose.Types.ObjectId.isValid(String(debtorId || ''))) {
+      return res.status(400).json({ message: 'Valid groupId and debtorId are required' });
+    }
+
+    const debtReminderService = require('../services/debtReminderService');
+    const result = await debtReminderService.sendManualDebtReminder({
+      groupId: String(groupId),
+      creditorId: req.user._id.toString(),
+      debtorId: String(debtorId),
+    });
+
+    res.json(result);
+  } catch (err) {
+    console.error('Manual debt reminder error:', err.message);
+    res.status(err.status || 500).json({
+      message: err.message || 'Failed to send debt reminder',
+      ...(err.nextAllowedAt ? { nextAllowedAt: err.nextAllowedAt } : {}),
+    });
+  }
+});
+
 router.post('/reminders/run', requireSchedulerSecret, async (req, res) => {
   try {
     const debtReminderService = require('../services/debtReminderService');
-    const thresholdDays = parseInt(req.body.thresholdDays, 10) || 30;
+    const rawThreshold = req.body && req.body.thresholdDays;
+    const parsed = rawThreshold !== undefined && rawThreshold !== null && rawThreshold !== ''
+      ? parseInt(rawThreshold, 10)
+      : null;
+    const thresholdDays = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
     const result = await debtReminderService.sendDebtReminders({ thresholdDays });
     res.json(result);
   } catch (err) {

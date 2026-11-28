@@ -48,6 +48,16 @@
         </a>
 
         <div class="header-right modern-actions">
+          <button
+            type="button"
+            id="notifBellBtn"
+            class="header-bell-btn"
+            aria-label="Notifications"
+            title="Notifications"
+          >
+            <span aria-hidden="true">🔔</span>
+            <span id="notifUnreadBadge" class="header-bell-badge" style="display: none;">0</span>
+          </button>
 
           <div class="user-area" title="Signed in">
             <div
@@ -823,8 +833,8 @@
           </small>
         </div>
       </div>
-      <div class="modern-modal-actions" style="flex-direction: column; gap: 10px; margin-top: 10px;">
-        <button type="button" class="btn" id="btnPayUpi" style="width: 100%;">Pay directly via UPI</button>
+      <div class="modern-modal-actions payment-method-actions" style="flex-direction: column; gap: 10px; margin-top: 10px;">
+        <button type="button" class="btn btn-primary" id="btnPayUpi" style="width: 100%;">Pay directly via UPI</button>
         <button type="button" class="btn btn-ghost" id="btnPayRazorpay" style="width: 100%;">Pay via Razorpay (Coming soon)</button>
       </div>
     </div>
@@ -846,16 +856,16 @@
         <div id="upiPayerAlert" class="alert" role="alert"></div>
 
         <div style="margin: 20px 0; text-align: center;" id="upiLinkContainer">
-          <a href="#" id="upiDeepLink" class="btn" style="display: none; text-decoration: none; padding: 12px; font-size: 1.1rem;">Open UPI App</a>
+          <a href="#" id="upiDeepLink" class="btn btn-primary" style="display: none; text-decoration: none; padding: 12px; font-size: 1.05rem;">Open UPI App</a>
           <div id="upiQrContainer" style="display: none; margin: 15px auto; padding: 10px; background: #ffffff; border-radius: 8px; width: fit-content; box-shadow: 0 2px 8px rgba(0,0,0,0.15);" aria-label="UPI Payment QR Code"></div>
           <p id="upiDesktopMessage" style="display: none; font-size: 0.95rem; color: var(--ll-text); margin-top: 10px; font-weight: 500;">Scan with any UPI app on your phone to pay.</p>
         </div>
 
-        <div id="upiFallbackDetails" style="display: none; text-align: left; background: var(--ll-surface); padding: 10px; border-radius: 8px; margin-bottom: 20px; font-size: 0.9rem;">
+        <div id="upiFallbackDetails" style="display: none; text-align: left; background: var(--ll-surface-mid); border: 1px solid var(--ll-border); padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 0.9rem;">
           <p style="margin: 0 0 5px 0;"><strong>To:</strong> <span id="upiFallbackName"></span></p>
           <p style="margin: 0 0 5px 0; display: flex; align-items: center; justify-content: space-between;">
             <span><strong>UPI ID:</strong> <span id="upiFallbackId"></span></span>
-            <button type="button" class="btn btn-ghost" id="btnCopyUpi" style="font-size: 0.8rem; padding: 2px 8px; margin-left: 8px; border: 1px solid var(--ll-border);">Copy</button>
+            <button type="button" class="btn btn-ghost" id="btnCopyUpi" style="font-size: 0.8rem; padding: 2px 8px; min-width: 0; min-height: 30px; margin-left: 8px; border: 1px solid var(--ll-border);">Copy</button>
           </p>
           <p style="margin: 0;"><strong>Amount:</strong> ₹<span id="upiFallbackAmount"></span></p>
         </div>
@@ -863,7 +873,7 @@
 
       <div class="modern-modal-actions">
         <button type="button" class="btn btn-ghost" id="btnUpiCancel">Cancel Payment</button>
-        <button type="button" class="btn" id="btnUpiClaim" style="background: var(--ll-positive); color: white;">I've paid</button>
+        <button type="button" class="btn btn-primary" id="btnUpiClaim" style="background: var(--ll-brand); color: #030507; font-weight: 700;">I've paid</button>
       </div>
     </div>
   </div>
@@ -886,7 +896,7 @@
 
       <div class="modern-modal-actions">
         <button type="button" class="btn btn-ghost" id="btnUpiReject" style="color: var(--ll-negative);">Reject</button>
-        <button type="button" class="btn" id="btnUpiConfirm" style="background: var(--ll-positive); color: white;">Confirm Receipt</button>
+        <button type="button" class="btn btn-primary" id="btnUpiConfirm" style="background: var(--ll-brand); color: #030507; font-weight: 700;">Confirm Receipt</button>
       </div>
     </div>
   </div>
@@ -932,7 +942,7 @@
        GROUP QR CODE MODAL
   ========================================== -->
   <div id="groupQrModal" class="modal-backdrop modern-modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal modern-modal" style="text-align: center;">
+    <div class="modal modern-modal">
       <div class="modal-header">
         <div>
           <h2>Group Invite QR</h2>
@@ -940,7 +950,7 @@
         </div>
         <button type="button" class="close-modal" id="closeGroupQrBtn">×</button>
       </div>
-      <div class="modal-body-scroll" style="display: flex; flex-direction: column; align-items: center; padding: 1.5rem 1rem;">
+      <div class="modal-body-scroll" style="display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.5rem 1rem;">
         <div id="groupQrContainer" style="padding: 16px; background: #ffffff; border-radius: 12px; display: inline-block; box-shadow: 0 4px 16px rgba(0,0,0,0.2);"></div>
         <p id="groupQrDeepLinkText" style="font-size: 0.82rem; color: var(--ll-text-muted); margin-top: 1rem; word-break: break-all; max-width: 320px;"></p>
         <button type="button" class="btn btn-ghost btn-sm" id="copyGroupInviteLinkBtn" style="margin-top: 8px;">📋 Copy Invite Link</button>
@@ -957,6 +967,7 @@
   <script src="/js/helpers.js"></script>
   <script src="/js/math.js"></script>
   <script src="/js/api.js"></script>
+  <script src="/js/notifications.js"></script>
 
   <script src="/js/pwa.js"></script>
 
@@ -975,12 +986,18 @@
     <!-- INSTALL MANUAL MODAL -->
     <div id="installManualModal" class="modal-backdrop modern-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="installManualTitle" style="display: none;">
       <div class="modal modern-modal">
-        <button class="close-modal" id="closeInstallManual" aria-label="Close dialog">×</button>
-        <h2 id="installManualTitle">Install LendLocal</h2>
-        <p style="color: var(--ll-text); margin-top: 1rem; line-height: 1.6;">
-          To install this app on your device, tap the <strong>Share</strong> icon
-          at the bottom of your browser and select <strong>Add to Home Screen</strong>.
-        </p>
+        <div class="modal-header">
+          <div>
+            <h2 id="installManualTitle">Install LendLocal</h2>
+          </div>
+          <button type="button" class="close-modal" id="closeInstallManual" aria-label="Close dialog">×</button>
+        </div>
+        <div class="modal-body-scroll">
+          <p style="color: var(--ll-text); margin: 0; line-height: 1.6;">
+            To install this app on your device, tap the <strong>Share</strong> icon
+            at the bottom of your browser and select <strong>Add to Home Screen</strong>.
+          </p>
+        </div>
         <div class="modal-actions modern-modal-actions">
           <button class="btn btn-primary" id="gotItInstallBtn" type="button">Got it</button>
         </div>

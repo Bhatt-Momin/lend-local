@@ -1569,39 +1569,72 @@ if (!requireAuth()) {
                       </div>
                     `;
                   } else {
+                    const lastRemMs = settlement.lastRemindedAt ? new Date(settlement.lastRemindedAt).getTime() : 0;
+                    const remindedRecently = lastRemMs > 0 && (Date.now() - lastRemMs) < 24 * 60 * 60 * 1000;
                     paymentAction = `
-                      <span
-                        class="payment-status"
-                        style="
-                          color: var(--ll-text-muted);
-                          font-size: 0.9rem;
-                        "
-                      >
-                        Awaiting payment
-                      </span>
+                      <div class="settlement-credit-actions">
+                        <span
+                          class="payment-status"
+                          style="
+                            color: var(--ll-text-muted);
+                            font-size: 0.9rem;
+                          "
+                        >
+                          Awaiting payment
+                        </span>
+                        <button
+                          type="button"
+                          class="btn-remind ${remindedRecently ? 'reminded' : ''}"
+                          data-remind-debtor="${fromId}"
+                          ${remindedRecently ? 'disabled title="Reminder sent within last 24h"' : 'title="Send friendly debt reminder"'}
+                        >
+                          ${remindedRecently ? '✓ Reminded' : '🔔 Remind'}
+                        </button>
+                      </div>
                     `;
                   }
                 }
+              }
+
+              const ageDays = Number(settlement.ageDays || 0);
+              let ageBadgeHtml = '';
+              if (ageDays >= 30) {
+                const months = Math.floor(ageDays / 30);
+                const mLabel = months === 1 ? '1 month' : `${months} months`;
+                ageBadgeHtml = `
+                  <div class="settlement-age-row">
+                    <span class="debt-age-badge debt-age-month">⏰ ${mLabel} overdue (${ageDays}d)</span>
+                  </div>
+                `;
+              } else if (ageDays >= 15) {
+                ageBadgeHtml = `
+                  <div class="settlement-age-row">
+                    <span class="debt-age-badge debt-age-15d">⏰ 15+ days overdue (${ageDays}d)</span>
+                  </div>
+                `;
               }
 
               return `
                 <div
                   class="settlement-item"
                 >
-                  <div class="flow">
-                    ${renderDepartedName(
-                      settlement.from.name,
-                      fromId
-                    )}
+                  <div class="settlement-flow-col">
+                    <div class="flow">
+                      ${renderDepartedName(
+                        settlement.from.name,
+                        fromId
+                      )}
 
-                    <span>
-                      owes
-                    </span>
+                      <span>
+                        owes
+                      </span>
 
-                    ${renderDepartedName(
-                      settlement.to.name,
-                      toId
-                    )}
+                      ${renderDepartedName(
+                        settlement.to.name,
+                        toId
+                      )}
+                    </div>
+                    ${ageBadgeHtml}
                   </div>
 
                   <strong>
@@ -1686,6 +1719,17 @@ if (!requireAuth()) {
             } finally {
               button.textContent = originalText;
               button.disabled = false;
+            }
+          });
+        });
+
+      sList
+        .querySelectorAll('[data-remind-debtor]')
+        .forEach((button) => {
+          button.addEventListener('click', () => {
+            const debtorId = button.dataset.remindDebtor;
+            if (window.LendLocalNotifications && typeof window.LendLocalNotifications.sendManualReminder === 'function') {
+              window.LendLocalNotifications.sendManualReminder(groupId, debtorId, button);
             }
           });
         });

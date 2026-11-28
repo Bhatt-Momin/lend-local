@@ -311,6 +311,117 @@ if (!requireAuth()) {
   }
 
 
+  function renderOverdueReminders(groups) {
+    const section = document.getElementById('overdueRemindersSection');
+    const listEl = document.getElementById('overdueRemindersList');
+    const countEl = document.getElementById('overdueRemindersCount');
+    if (!section || !listEl) return;
+
+    const user = getUser();
+    const myId = user ? String(user.id || user._id || '') : '';
+    if (!myId) {
+      section.style.display = 'none';
+      return;
+    }
+
+    const items = [];
+    for (const g of groups) {
+      const settlements = Array.isArray(g.settlements) ? g.settlements : [];
+      for (const s of settlements) {
+        const ageDays = Number(s.ageDays || 0);
+        if (ageDays < 15) continue;
+
+        const fromId = String(s.from?.id || s.from?.userId || '');
+        const toId = String(s.to?.id || s.to?.userId || '');
+        if (fromId !== myId && toId !== myId) continue;
+
+        const isOwe = fromId === myId;
+        items.push({
+          groupId: g.id,
+          groupName: g.name,
+          isOwe,
+          debtorId: fromId,
+          debtorName: s.from?.name || 'Member',
+          creditorName: s.to?.name || 'Member',
+          amount: Number(s.amount || 0),
+          ageDays,
+          lastRemindedAt: s.lastRemindedAt || null,
+        });
+      }
+    }
+
+    items.sort((a, b) => {
+      if (a.isOwe !== b.isOwe) return a.isOwe ? -1 : 1;
+      return b.ageDays - a.ageDays;
+    });
+
+    if (!items.length) {
+      section.style.display = 'none';
+      listEl.innerHTML = '';
+      return;
+    }
+
+    section.style.display = 'block';
+    if (countEl) {
+      countEl.textContent = `${items.length} overdue`;
+    }
+
+    listEl.innerHTML = items.map((item) => {
+      const isMonth = item.ageDays >= 30;
+      const months = Math.floor(item.ageDays / 30);
+      const durationText = isMonth
+        ? (months === 1 ? '1 month' : `${months} months`)
+        : '15 days';
+      const badgeCls = isMonth ? 'debt-age-month' : 'debt-age-15d';
+      const cardCls = isMonth ? 'stage-month' : 'stage-15d';
+      const safeGroup = escapeHtml(item.groupName);
+      const counterparty = escapeHtml(item.isOwe ? item.creditorName : item.debtorName);
+      const msg = item.isOwe
+        ? `It's been ${durationText} (${item.ageDays} days) — you still owe ${counterparty} ${formatMoney(item.amount)} in ${safeGroup}.`
+        : `It's been ${durationText} (${item.ageDays} days) — ${counterparty} still owes you ${formatMoney(item.amount)} in ${safeGroup}.`;
+
+      let actionHtml = `<a class="btn btn-primary overdue-settle-btn" href="/group.html?id=${encodeURIComponent(item.groupId)}">Settle up →</a>`;
+      if (!item.isOwe) {
+        const lastRemMs = item.lastRemindedAt ? new Date(item.lastRemindedAt).getTime() : 0;
+        const remindedRecently = lastRemMs > 0 && (Date.now() - lastRemMs) < 24 * 60 * 60 * 1000;
+        actionHtml = `
+          <button
+            type="button"
+            class="btn-remind ${remindedRecently ? 'reminded' : ''}"
+            data-remind-group="${escapeHtml(String(item.groupId))}"
+            data-remind-debtor="${escapeHtml(item.debtorId)}"
+            ${remindedRecently ? 'disabled title="Reminder sent within last 24h"' : ''}
+          >
+            ${remindedRecently ? '✓ Reminded' : '🔔 Remind'}
+          </button>
+          <a class="btn btn-ghost overdue-settle-btn" href="/group.html?id=${encodeURIComponent(item.groupId)}">Open →</a>
+        `;
+      }
+
+      return `
+        <div class="overdue-reminder-card ${cardCls}">
+          <div class="overdue-reminder-main">
+            <div>
+              <span class="debt-age-badge ${badgeCls}">⏰ ${durationText} overdue · ${item.ageDays}d</span>
+            </div>
+            <div class="overdue-reminder-msg">${msg}</div>
+          </div>
+          <div class="overdue-reminder-actions">
+            ${actionHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-remind-debtor]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const gId = btn.getAttribute('data-remind-group');
+        const dId = btn.getAttribute('data-remind-debtor');
+        window.LendLocalNotifications?.sendManualReminder(gId, dId, btn);
+      });
+    });
+  }
+
   /* =========================================================
      RENDER GROUPS
   ========================================================= */
@@ -359,6 +470,14 @@ if (!requireAuth()) {
                   g.expenseCount || 0
                 } expenses`;
 
+          const overdueDays = Number(g.maxOverdueAgeDays || 0);
+          let overduePill = '';
+          if (overdueDays >= 30) {
+            const months = Math.floor(overdueDays / 30);
+            overduePill = `<span class="debt-age-badge debt-age-month" style="margin-top: 0.35rem;">⏰ ${months === 1 ? '1 month' : `${months} months`} overdue</span>`;
+          } else if (overdueDays >= 15) {
+            overduePill = `<span class="debt-age-badge debt-age-15d" style="margin-top: 0.35rem;">⏰ 15+ days overdue</span>`;
+          }
 
           return `
 
@@ -381,6 +500,7 @@ if (!requireAuth()) {
                 <div class="meta">
                   ${description}
                 </div>
+                ${overduePill}
 
               </div>
 
@@ -509,6 +629,16 @@ if (!requireAuth()) {
                   );
 
 
+                const settlements = Array.isArray(balanceData.settlements) ? balanceData.settlements : [];
+                let maxOverdueAgeDays = 0;
+                for (const s of settlements) {
+                  const sFrom = String(s.from?.id || s.from?.userId || '');
+                  const sTo = String(s.to?.id || s.to?.userId || '');
+                  if ((sFrom === userId || sTo === userId) && Number(s.ageDays || 0) > maxOverdueAgeDays) {
+                    maxOverdueAgeDays = Number(s.ageDays || 0);
+                  }
+                }
+
                 return {
 
                   ...group,
@@ -524,6 +654,8 @@ if (!requireAuth()) {
                           myBalance.net
                         )
                       : 0,
+                  settlements,
+                  maxOverdueAgeDays,
 
                 };
 
@@ -652,6 +784,8 @@ if (!requireAuth()) {
         owe
       );
 
+
+      renderOverdueReminders(groupsWithBalances);
 
       /* =====================================================
          EMPTY STATE
@@ -1051,7 +1185,7 @@ if (!requireAuth()) {
 
     if (isVerified) {
       if (settingsPhoneStatusPill) {
-        settingsPhoneStatusPill.className = 'notif-pill notif-pill-active';
+        settingsPhoneStatusPill.className = 'notif-pill notif-pill-enabled';
         settingsPhoneStatusPill.textContent = 'Verified';
       }
       if (settingsPhoneVerifiedDisplay) {

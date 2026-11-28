@@ -371,7 +371,7 @@ body.ll-dashboard-page .modern-group-card .balance-pill.settled {
     padding: 0.35rem 0.6rem !important;
     border-radius: 8px !important;
     gap: 0.1rem !important;
-    max-width: 120px !important;
+    max-width: 155px !important;
     text-align: right !important;
     white-space: nowrap !important;
   }
@@ -554,7 +554,8 @@ body.ll-dashboard-page .notif-pill {
   letter-spacing: 0.5px !important;
 }
 
-body.ll-dashboard-page .notif-pill-enabled {
+body.ll-dashboard-page .notif-pill-enabled,
+body.ll-dashboard-page .notif-pill-active {
   background: rgba(16, 185, 129, 0.12) !important;
   color: #34d399 !important;
   border: 1px solid rgba(16, 185, 129, 0.25) !important;
@@ -1144,6 +1145,43 @@ body.ll-dashboard-page .modern-stat .value {
   text-overflow: ellipsis !important;
 }
 
+/* Distinct Section Headers & Icons (must precede responsive @media overrides) */
+body.ll-dashboard-page .section-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 1rem !important;
+  margin-bottom: 1rem !important;
+  flex-wrap: wrap !important;
+}
+
+body.ll-dashboard-page .section-header h2 {
+  font-size: 1.25rem !important;
+  font-weight: 700 !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+}
+
+body.ll-dashboard-page .section-header p {
+  font-size: 0.825rem !important;
+  margin: 0.2rem 0 0 !important;
+  color: var(--ll-text-muted) !important;
+}
+
+body.ll-dashboard-page .groups-section {
+  margin-bottom: 2.25rem !important;
+}
+
+body.ll-dashboard-page .monthly-spending-section {
+  margin-bottom: 2.25rem !important;
+}
+
+body.ll-dashboard-page .monthly-analytics-section {
+  margin-bottom: 2.5rem !important;
+}
+
 /* ============================================================
    MOBILE POLISH (<= 768px): COMPACT SINGLE-ROW HEADER & VERTICAL RHYTHM
    ============================================================ */
@@ -1496,44 +1534,6 @@ body.ll-dashboard-page .modern-stat .value {
   }
 }
 
-
-/* Distinct Section Headers & Icons */
-body.ll-dashboard-page .section-header {
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
-  gap: 1rem !important;
-  margin-bottom: 1rem !important;
-  flex-wrap: wrap !important;
-}
-
-body.ll-dashboard-page .section-header h2 {
-  font-size: 1.25rem !important;
-  font-weight: 700 !important;
-  margin: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 0.5rem !important;
-}
-
-body.ll-dashboard-page .section-header p {
-  font-size: 0.825rem !important;
-  margin: 0.2rem 0 0 !important;
-  color: var(--ll-text-muted) !important;
-}
-
-body.ll-dashboard-page .groups-section {
-  margin-bottom: 2.25rem !important;
-}
-
-body.ll-dashboard-page .monthly-spending-section {
-  margin-bottom: 2.25rem !important;
-}
-
-body.ll-dashboard-page .monthly-analytics-section {
-  margin-bottom: 2.5rem !important;
-}
-
 /* Settings Phone Verification Card Styles */
 body.ll-dashboard-page .settings-phone-card {
   margin-bottom: 1.25rem !important;
@@ -1790,7 +1790,7 @@ body.ll-dashboard-page .phone-input-field {
   border-radius: 12px !important;
   padding: 0.65rem 0.95rem !important;
   color: #fff !important;
-  font-family: var(--ll-font-sans) !important;
+  font-family: var(--ll-font-body) !important;
   font-size: 0.95rem !important;
   line-height: 1.4 !important;
   min-height: 42px !important;
@@ -1817,5 +1817,89 @@ body.ll-dashboard-page .phone-input-field::placeholder {
 
   body.ll-dashboard-page .phone-input-row .btn-phone-action {
     width: 100% !important;
+  }
+}
+
+/* ============================================================
+   OVERDUE DEBT REMINDERS SECTION
+   ============================================================ */
+body.ll-dashboard-page .overdue-reminders-section {
+  margin-bottom: 1.5rem !important;
+}
+
+body.ll-dashboard-page .overdue-count-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  font-size: 0.76rem !important;
+  font-weight: 700 !important;
+  padding: 0.25rem 0.65rem !important;
+  border-radius: 999px !important;
+  background: rgba(251, 113, 133, 0.15) !important;
+  color: #fb7185 !important;
+  border: 1px solid rgba(251, 113, 133, 0.3) !important;
+}
+
+body.ll-dashboard-page .overdue-reminders-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.65rem !important;
+}
+
+body.ll-dashboard-page .overdue-reminder-card {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0.9rem !important;
+  padding: 0.95rem 1.1rem !important;
+  border-radius: 14px !important;
+  background: var(--ll-surface) !important;
+  border: 1px solid rgba(251, 113, 133, 0.25) !important;
+}
+
+body.ll-dashboard-page .overdue-reminder-card.stage-15d {
+  border-color: rgba(245, 158, 11, 0.28) !important;
+}
+
+body.ll-dashboard-page .overdue-reminder-main {
+  flex: 1 !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.35rem !important;
+}
+
+body.ll-dashboard-page .overdue-reminder-msg {
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  color: var(--ll-text) !important;
+  line-height: 1.4 !important;
+}
+
+body.ll-dashboard-page .overdue-reminder-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  flex-shrink: 0 !important;
+}
+
+body.ll-dashboard-page .overdue-settle-btn {
+  padding: 0.42rem 0.85rem !important;
+  font-size: 0.8rem !important;
+  min-height: 34px !important;
+  text-decoration: none !important;
+  border-radius: 999px !important;
+}
+
+@media (max-width: 640px) {
+  body.ll-dashboard-page .overdue-reminder-card {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    padding: 0.85rem 0.9rem !important;
+    gap: 0.65rem !important;
+  }
+
+  body.ll-dashboard-page .overdue-reminder-actions {
+    width: 100% !important;
+    justify-content: flex-end !important;
   }
 }

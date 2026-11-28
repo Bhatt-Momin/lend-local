@@ -31,10 +31,16 @@ export interface SettlementParticipant {
   name: string;
 }
 
+export type OverdueStage = 'none' | '15d' | '1m';
+
 export interface SettlementDebt {
   from: SettlementParticipant;
   to: SettlementParticipant;
   amount: number;
+  oldestUnpaidDate?: string | null;
+  ageDays?: number;
+  overdueStage?: OverdueStage;
+  lastRemindedAt?: string | null;
 }
 
 // ============================================================================

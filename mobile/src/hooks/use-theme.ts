@@ -4,11 +4,9 @@
  */
 
 import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'unspecified' ? 'light' : scheme;
-
-  return Colors[theme];
+  // The app uses a dark surface palette throughout; always return dark text/background tokens
+  // so OS Light Mode cannot produce dark text on dark surfaces.
+  return Colors.dark;
 }

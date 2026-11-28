@@ -1425,7 +1425,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   chipTextActive: {
-    color: '#FFFFFF',
+    color: '#030507',
     fontWeight: '700',
   },
   payerModeToggle: {
@@ -1450,7 +1450,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   payerModeBtnTextActive: {
-    color: '#FFFFFF',
+    color: '#030507',
+    fontWeight: '700',
   },
   payerChip: {
     paddingHorizontal: Spacing.three,
@@ -1471,7 +1472,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   payerChipTextActive: {
-    color: '#FFFFFF',
+    color: '#030507',
     fontWeight: '700',
   },
   multiPayerContainer: {
@@ -1625,7 +1626,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   submitBtnText: {
-    color: '#FFFFFF',
+    color: '#030507',
     fontSize: 15,
     fontWeight: '700',
   },
@@ -1652,7 +1653,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   splitTypeTabTextActive: {
-    color: '#FFFFFF',
+    color: '#030507',
     fontWeight: '700',
   },
   customShareInputRow: {

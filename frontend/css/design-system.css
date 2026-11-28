@@ -192,6 +192,57 @@ body.ll-premium .btn-ghost:hover {
   background: var(--ll-surface-raised) !important;
 }
 
+/* Dark Outline Buttons (used on Auth Recovery, Dashboard Analytics/Phone/Download, Recovery Panel) */
+body.ll-premium .btn-outline,
+body.ll-premium .btn-outline-dark {
+  color: var(--ll-text) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid var(--ll-border-bright) !important;
+  border-radius: var(--ll-radius-sm) !important;
+  text-decoration: none !important;
+  transition: all 0.2s var(--ll-ease) !important;
+}
+body.ll-premium .btn-outline:hover:not(:disabled),
+body.ll-premium .btn-outline-dark:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+  color: #ffffff !important;
+  text-decoration: none !important;
+}
+body.ll-premium .btn-outline:disabled,
+body.ll-premium .btn-outline-dark:disabled {
+  opacity: 0.5 !important;
+  cursor: not-allowed !important;
+}
+
+/* Dark Tabs (e.g. Forgot Password method switcher) */
+body.ll-premium .tabs .tab {
+  color: var(--ll-text-muted);
+  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--ll-border);
+}
+body.ll-premium .tabs .tab:hover {
+  color: var(--ll-text);
+  border-color: var(--ll-border-bright);
+}
+body.ll-premium .tabs .tab.active {
+  background: var(--ll-brand-dim);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: var(--ll-positive);
+}
+
+/* Dark Theme Alerts */
+body.ll-premium .alert-error {
+  background: rgba(251, 113, 133, 0.12) !important;
+  color: #fda4af !important;
+  border: 1px solid rgba(251, 113, 133, 0.35) !important;
+}
+body.ll-premium .alert-success {
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: var(--ll-positive) !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+}
+
 /* Dashboard Intro */
 body.ll-premium .dashboard-intro {
   display: flex !important;
@@ -381,4 +432,247 @@ body.ll-premium .brand-icon {
   height: 32px !important;
   border-radius: 8px !important;
   object-fit: contain !important;
+}
+
+/* ============================================================
+   NOTIFICATIONS BELL, INBOX MODAL & DEBT REMINDER BADGES
+   ============================================================ */
+body.ll-premium .header-bell-btn {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--ll-border) !important;
+  color: var(--ll-text) !important;
+  font-size: 1rem !important;
+  cursor: pointer !important;
+  transition: all 0.2s var(--ll-ease) !important;
+}
+body.ll-premium .header-bell-btn:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: var(--ll-border-bright) !important;
+}
+body.ll-premium .header-bell-badge {
+  position: absolute !important;
+  top: -4px !important;
+  right: -4px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 5px !important;
+  border-radius: 999px !important;
+  background: #ef4444 !important;
+  color: #ffffff !important;
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  line-height: 18px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+}
+
+@media (max-width: 640px) {
+  body.ll-premium .header-bell-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    font-size: 0.92rem !important;
+  }
+}
+
+body.ll-premium .notif-modal-card {
+  max-width: 480px !important;
+  width: 100% !important;
+}
+body.ll-premium .modern-modal.notif-modal-card .modal-header,
+body.ll-premium .notif-modal-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0.75rem !important;
+}
+body.ll-premium .notif-modal-title-wrap {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  min-width: 0 !important;
+}
+body.ll-premium .notif-new-pill {
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  padding: 0.2rem 0.55rem !important;
+  border-radius: 999px !important;
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: var(--ll-positive) !important;
+}
+body.ll-premium .notif-modal-header-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.4rem !important;
+  flex-shrink: 0 !important;
+}
+body.ll-premium .notif-mark-all-btn {
+  font-size: 0.78rem !important;
+  padding: 0.35rem 0.65rem !important;
+  min-height: 32px !important;
+  color: var(--ll-brand) !important;
+}
+body.ll-premium .notif-modal-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: min(65vh, 460px) !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding: 1rem 1.25rem !important;
+  box-sizing: border-box !important;
+}
+body.ll-premium .notif-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.5rem !important;
+}
+body.ll-premium .notif-row {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 0.75rem !important;
+  width: 100% !important;
+  text-align: left !important;
+  padding: 0.85rem 0.95rem !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.025) !important;
+  border: 1px solid var(--ll-border) !important;
+  color: var(--ll-text) !important;
+  cursor: pointer !important;
+  transition: background 0.18s ease, border-color 0.18s ease !important;
+}
+body.ll-premium .notif-row:hover {
+  background: rgba(255, 255, 255, 0.055) !important;
+  border-color: var(--ll-border-bright) !important;
+}
+body.ll-premium .notif-row.unread {
+  background: rgba(16, 185, 129, 0.07) !important;
+  border-color: rgba(16, 185, 129, 0.28) !important;
+}
+body.ll-premium .notif-row-icon {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 1rem !important;
+  flex-shrink: 0 !important;
+}
+body.ll-premium .notif-row-content {
+  flex: 1 !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.2rem !important;
+}
+body.ll-premium .notif-row-top {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 0.5rem !important;
+}
+body.ll-premium .notif-row-title {
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+  color: var(--ll-text) !important;
+  white-space: normal !important;
+  line-height: 1.3 !important;
+}
+body.ll-premium .notif-row-time {
+  font-size: 0.72rem !important;
+  color: var(--ll-text-muted) !important;
+  flex-shrink: 0 !important;
+}
+body.ll-premium .notif-row-body {
+  font-size: 0.82rem !important;
+  color: var(--ll-text-muted) !important;
+  line-height: 1.4 !important;
+}
+body.ll-premium .notif-unread-dot {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  background: var(--ll-brand) !important;
+  margin-top: 6px !important;
+  flex-shrink: 0 !important;
+}
+body.ll-premium .notif-empty-state {
+  text-align: center !important;
+  padding: 2rem 1rem !important;
+  color: var(--ll-text-muted) !important;
+}
+body.ll-premium .notif-empty-icon {
+  font-size: 2rem !important;
+  margin-bottom: 0.5rem !important;
+}
+body.ll-premium .notif-empty-state strong {
+  display: block !important;
+  color: var(--ll-text) !important;
+  margin-bottom: 0.25rem !important;
+}
+body.ll-premium .notif-empty-state p {
+  font-size: 0.84rem !important;
+  margin: 0 !important;
+}
+
+/* Overdue Debt Age Badges & Remind Button */
+body.ll-premium .debt-age-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.3rem !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  padding: 0.2rem 0.55rem !important;
+  border-radius: 999px !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+}
+body.ll-premium .debt-age-15d {
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #fbbf24 !important;
+  border: 1px solid rgba(245, 158, 11, 0.32) !important;
+}
+body.ll-premium .debt-age-month {
+  background: rgba(251, 113, 133, 0.16) !important;
+  color: #fb7185 !important;
+  border: 1px solid rgba(251, 113, 133, 0.35) !important;
+}
+body.ll-premium .btn-remind {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.3rem !important;
+  padding: 0.35rem 0.75rem !important;
+  min-height: 32px !important;
+  border-radius: 999px !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  background: rgba(245, 158, 11, 0.14) !important;
+  color: #fbbf24 !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  cursor: pointer !important;
+  transition: all 0.18s ease !important;
+}
+body.ll-premium .btn-remind:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.24) !important;
+  border-color: rgba(245, 158, 11, 0.55) !important;
+}
+body.ll-premium .btn-remind:disabled,
+body.ll-premium .btn-remind.reminded {
+  opacity: 0.65 !important;
+  cursor: default !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--ll-text-muted) !important;
+  border-color: var(--ll-border) !important;
 }
